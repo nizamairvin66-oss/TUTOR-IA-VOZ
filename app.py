@@ -55,7 +55,7 @@ if st.button("▶️ Iniciar Clase"):
 
         client = Groq(api_key=API_KEY)
         respuesta = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model="openai/gpt-oss-20b",
             messages=[
                 {"role": "system", "content": sistema},
                 {"role": "user", "content": f"Empieza la clase de {tema}."}
@@ -87,7 +87,7 @@ if st.button("🎙️ Responder al profesor"):
 
         client = Groq(api_key=API_KEY)
         respuesta = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model="openai/gpt-oss-20b",
             messages=historial,
             temperature=0.7,
             max_tokens=800
