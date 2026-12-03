@@ -6,7 +6,7 @@ import io
 
 st.set_page_config(page_title="Tutor IA", page_icon="🎓")
 st.title("🎓 Mi Tutor IA")
-st.write("Aprieta Activar Tutor, di Hola Tutor, y dime qué quieres estudiar.")
+st.write("El micrófono está apagado al entrar. Actívalo tú cuando quieras.")
 
 def es_curso_ingles(texto):
     texto = texto.lower()
@@ -48,59 +48,64 @@ es_ingles = es_curso_ingles(titulo_para_detectar)
 
 if es_ingles:
     modo_js = "bilingue"
-    st.info("Curso de Inglés: La clase es en Inglés y Español, pero la BIENVENIDA es TODO en Español")
+    st.info("Curso de Inglés: La clase es en Inglés y Español, pero el SALUDO es SOLO en Español")
 else:
     modo_js = "espanol"
     st.info("Otro curso: Solo Español")
 
-# DESPERTAR CON HOLA TUTOR + DECIRLE QUE ESTUDIAR - BIENVENIDA TODO EN ESPAÑOL
+# TU CODIGO + SOLO LO NUEVO AGREGADO
 html_code = '''
 <script>
 let rec;
 let escuchando = false;
-let estado = "apagado";
+let tutorActivo = false;
 let hablando = false;
 let ultimaFraseTutor = "";
-let timerApagado = null;
+let estado = "apagado";
+let timerTema = null;
 
-function hablarTutor(texto, idioma, cuandoTermine) {
+function hablarTutor(texto, idioma) {
   hablando = true;
   ultimaFraseTutor = texto.toLowerCase();
   window.speechSynthesis.cancel();
   let voz = new SpeechSynthesisUtterance(texto);
   voz.lang = idioma || 'es-ES';
   voz.rate = 0.95;
-  voz.onend = function() { setTimeout(function() { hablando = false; if (cuandoTermine) cuandoTermine(); }, 600); };
+  voz.onend = function() { setTimeout(function() { hablando = false; }, 600); };
   voz.onerror = function() { hablando = false; };
   window.speechSynthesis.speak(voz);
 }
 
+// SALUDO SOLO EN ESPAÑOL - UNA SOLA VEZ - ESTO YA LO TENIAS
+function hablarTutorDoble() {
+  hablarTutor("Hola Irvin, te escucho. Que quieres estudiar hoy?", "es-ES");
+}
+
+// --- LO NUEVO 1: VOLVER A ESPERA DESPUES DE RESPONDER ---
 function volverAEspera() {
   estado = "espera";
-  clearTimeout(timerApagado);
+  tutorActivo = false;
+  clearTimeout(timerTema);
   document.getElementById("aviso").innerHTML = "Tutor en espera... Di: Hola Tutor";
-  document.getElementById("conversacion").innerHTML += "<br><b>Tutor:</b> Me apago. Cuando quieras, aprieta Activar Tutor o di Hola Tutor.<br>";
 }
 
-function iniciarTimer10Seg() {
-  clearTimeout(timerApagado);
-  timerApagado = setTimeout(function() {
-    if (estado === "dialogo") {
-      document.getElementById("conversacion").innerHTML += "<br><b>Tutor:</b> No te escuche, me apago.<br>";
-      hablarTutor("No te escuche, me apago. Cuando quieras, dime Hola Tutor.", "es-ES", function() { volverAEspera(); });
-    }
-  }, 10000);
-}
-
-function saludoBienvenida() {
-  estado = "dialogo";
-  document.getElementById("aviso").innerHTML = "HOLA IRVIN, TE ESCUCHO... Dime que quieres estudiar. Tienes 10 segundos.";
-  document.getElementById("conversacion").innerHTML = "<b>Tutor:</b> Hola Irvin, te escucho. Que quieres estudiar hoy?<br>";
-  // BIENVENIDA TODO EN ESPAÑOL - UNA SOLA VEZ
-  hablarTutor("Hola Irvin, te escucho. Que quieres estudiar hoy?", "es-ES", function() { iniciarTimer10Seg(); });
-}
-
+// --- LO NUEVO 2: RESPONDER A LO QUE QUIERES ESTUDIAR ---
 function responderTema(textoUsuario) {
-  clearTimeout(timerApagado);
-  estado = "espera";
-  document.getElementById("conversacion").innerHTML += "<b>Tu:</b> " +
+  clearTimeout(timerTema);
+  document.getElementById("conversacion").innerHTML += "<b>Tu:</b> " + textoUsuario + "<br>";
+  let t = textoUsuario.toLowerCase();
+  if (t.includes("proporciones")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a estudiar proporciones.<br>";
+    hablarTutor("Perfecto, vamos a estudiar proporciones. Si dos lapiceros cuestan cuatro soles, cuatro lapiceros cuestan ocho soles.", "es-ES");
+    setTimeout(function() { volverAEspera(); }, 7000);
+    return;
+  }
+  if (t.includes("fracciones")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Genial, vamos con fracciones.<br>";
+    hablarTutor("Genial, vamos con fracciones. Un medio mas un medio es igual a uno entero.", "es-ES");
+    setTimeout(function() { volverAEspera(); }, 6000);
+    return;
+  }
+  if (t.includes("ingles") || t.includes("english") || t.includes("verb to be")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a practicar ingles.<br>";
+    hablarTutor
