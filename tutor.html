@@ -110,8 +110,8 @@ function activarEscucha() {
   if (!SR) { document.getElementById("aviso").innerHTML = "Tu navegador no tiene reconocimiento de voz. Usa Chrome."; return; }
   if (escuchando) return;
   escuchando = true;
-  document.getElementById("aviso").innerHTML = "Escucha ACTIVADA. Ahora solo di: <b>Hola Tutor</b>";
-  document.getElementById("btnActivar").innerHTML = "Escucha ACTIVADA - Di: Hola Tutor";
+  document.getElementById("aviso").innerHTML = "Ya te estoy escuchando... Di: <b>Hola Tutor</b>";
+  document.getElementById("zonaMagica").style.display = "none";
   rec = new SR();
   rec.lang = "es-ES";
   rec.continuous = true;
@@ -122,34 +122,4 @@ function activarEscucha() {
     if (hablando) return;
     if (ultimaFraseTutor !== "" && textoLower.includes(ultimaFraseTutor.substring(0, 10))) return;
     if (textoLower.includes("hola irvin, te escucho")) return;
-    if (textoLower.includes("que quieres aprender hoy")) return;
-    if (estado === "espera" && textoLower.includes("hola tutor")) {
-      saludoMagico();
-      return;
-    }
-    if (estado === "dialogo") {
-      if (textoLower.includes("hola tutor")) return;
-      if (e.results[e.results.length - 1].isFinal === false) return;
-      if (esperandoPronunciacion) { corregirPronunciacion(texto); return; }
-      responderDialogo(texto);
-    }
-  };
-  rec.onend = function() { if (escuchando) { try { rec.start(); } catch(e) {} } };
-  try { rec.start(); } catch(e) {}
-}
-</script>
-<div id="aviso" style="margin-top:12px; font-size:18px; background:#F5F5F5; padding:14px; border-radius:12px; text-align:center;">Aprieta 1 vez para activar la palabra magica</div>
-<button id="btnActivar" onclick="activarEscucha()" style="margin-top:10px; padding:14px; font-size:18px; background:#00C853; color:white; border:none; border-radius:12px; width:100%;">🎤 Activar escucha - Decir Hola Tutor</button>
-<div id="conversacion" style="margin-top:10px; font-size:16px; background:#E8F5E9; padding:12px; border-radius:12px; min-height:60px;">Aqui va a salir nuestra conversacion...</div>
-<div style="margin-top:10px; background:#FFF3E0; padding:12px; border-radius:12px;">
-<b>Practicar pronunciacion en ingles:</b><br>
-<select id="fraseSelect" style="padding:8px; font-size:16px; margin-top:6px; width:100%;">
-<option>I am happy</option>
-<option>I am Irvin</option>
-<option>You are my friend</option>
-<option>Hello, my name is Irvin</option>
-<option>I am from Peru</option>
-<option>I am smart</option>
-</select><br>
-<button onclick="empezarPronunciacion()" style="margin-top:8px; padding:12px 18px; font-size:16px; background:#FF6D00; color:white; border:none; border-radius:10px; width:100%;">Practicar pronunciacion - Primero ingles, luego español</button>
-</div>
+    if (textoLower.includes
