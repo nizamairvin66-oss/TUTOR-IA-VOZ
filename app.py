@@ -6,7 +6,7 @@ import io
 
 st.set_page_config(page_title="Tutor IA", page_icon="🎓")
 st.title("🎓 Mi Tutor IA")
-st.write("Como Google: Di Hola Tutor y conversa. Si no hablas en 10 seg, se apaga.")
+st.write("Como Google: Di **Hola Tutor** y conversa conmigo")
 
 def es_curso_ingles(texto):
     texto = texto.lower()
@@ -14,67 +14,240 @@ def es_curso_ingles(texto):
     return any(p in texto for p in palabras)
 
 CLASES = {
-    "Ingles Principiante - Verb to be": [
+    "🟢 Inglés Principiante - Verb to be": [
         ("Hello Irvin, welcome to your English class.", "Hola Irvin, bienvenido a tu clase de inglés."),
         ("Today we are going to learn the verb to be.", "Hoy vamos a aprender el verbo to be."),
         ("I am Irvin. I am happy.", "Yo soy Irvin. Yo estoy feliz."),
         ("You are my friend. You are smart.", "Tú eres mi amigo. Tú eres inteligente."),
         ("Now repeat with me: I am happy.", "Ahora repite conmigo: I am happy."),
     ],
-    "Ingles Principiante - Presentaciones": [
+    "🟢 Inglés Principiante - Presentaciones": [
         ("Hello, my name is Irvin. Nice to meet you.", "Hola, mi nombre es Irvin. Mucho gusto."),
         ("Where are you from? I am from Peru.", "¿De dónde eres? Yo soy de Perú."),
     ],
-    "Ingles Intermedio - Rutinas": [
+    "🟡 Inglés Intermedio - Rutinas": [
         ("Every morning, I wake up at six o'clock.", "Cada mañana, me levanto a las seis en punto."),
         ("In the evening, I study English for one hour.", "En la noche, estudio inglés por una hora."),
     ],
-    "Matematicas - Proporciones": [
+    "📐 Matemáticas - Proporciones": [
         ("Hoy vamos a aprender proporciones.", "Hoy vamos a aprender proporciones."),
         ("Si 2 lapiceros cuestan 4 soles, 4 lapiceros cuestan 8 soles.", "Si 2 lapiceros cuestan 4 soles, 4 lapiceros cuestan 8 soles."),
         ("Para resolver, multiplicamos en cruz.", "Para resolver, multiplicamos en cruz."),
     ],
-    "Matematicas - Fracciones": [
+    "📐 Matemáticas - Fracciones": [
         ("Hoy vamos a aprender fracciones.", "Hoy vamos a aprender fracciones."),
         ("Un medio más un medio es igual a uno entero.", "Un medio más un medio es igual a uno entero."),
     ],
 }
 
 st.divider()
-nivel = st.selectbox("Elige tu curso", list(CLASES.keys()))
-tema_libre = st.text_input("O escribe un tema libre", "")
+nivel = st.selectbox("📊 Elige tu curso", list(CLASES.keys()))
+tema_libre = st.text_input("✍️ O escribe un tema libre", "")
 titulo_para_detectar = tema_libre if tema_libre else nivel
 es_ingles = es_curso_ingles(titulo_para_detectar)
 
 if es_ingles:
     modo_js = "bilingue"
-    st.info("Curso de Inglés: Inglés y luego Español")
+    st.info("🌐 **Curso de Inglés:** Inglés y luego Español")
 else:
     modo_js = "espanol"
-    st.info("Otro curso: Solo Español")
+    st.info("🌐 **Otro curso:** Solo Español")
 
-# ESTE ES EL ARREGLO - SIN F-STRING, SIN TRIPLE COMILLA ROTA
-html_code = '''
+# ======================================================
+# DIALOGO COMO GOOGLE - SE QUEDA ENCENDIDO DESPUES DEL SALUDO
+# ======================================================
+components.html(f"""
 <script>
-let rec;
-let escuchando = false;
-let estado = "espera";
-let MODO = "MODO_AQUI";
-let timerApagado = null;
+let rec; let escuchando = false;
+let estado = "espera"; // espera -> saludo -> dialogo
+let MODO = "{modo_js}";
 
-function hablarTutor(texto, idioma, cuandoTermine) {
+function hablarTutor(texto, idioma, cuandoTermine) {{
   window.speechSynthesis.cancel();
   let voz = new SpeechSynthesisUtterance(texto);
   voz.lang = idioma || 'es-ES';
   voz.rate = 0.95;
-  voz.onend = function() { if (cuandoTermine) cuandoTermine(); };
+  voz.onend = () => {{ if(cuandoTermine) cuandoTermine(); }};
   window.speechSynthesis.speak(voz);
-}
+}}
 
-function iniciarTimer10Seg() {
-  clearTimeout(timerApagado);
-  timerApagado = setTimeout(function() {
-    if (estado === "dialogo") {
-      estado = "espera";
-      document.getElementById("aviso").innerHTML = "Microfono apagado por inactividad. Di: Hola Tutor para activarme de nuevo";
-      document.getElementById("conversacion").innerHTML += "<br><b>T
+function saludoGoogle() {{
+  estado = "dialogo";
+  document.getElementById("aviso").innerHTML = "<h2 style='color:green'>✅ HOLA IRVIN, TE ESCUCHO...</h2><b style='color:blue'>🎤 Micrófono ENCENDIDO - Dime qué quieres aprender</b>";
+  document.getElementById("conversacion").innerHTML = "<b>Tutor:</b> Hola Irvin, te escucho. ¿Qué quieres aprender hoy?<br>";
+  if (MODO === "bilingue") {{
+    hablarTutor("Hello Irvin, I am listening. What do you want to learn today?", "en-US", () => {{
+      hablarTutor("Hola Irvin, te escucho. ¿Qué quieres aprender hoy?", "es-ES");
+    }});
+  }} else {{
+    hablarTutor("Hola Irvin, te escucho. ¿Qué quieres aprender hoy?", "es-ES");
+  }}
+}}
+
+function responderDialogo(textoUsuario) {{
+  // Muestra lo que dijiste
+  document.getElementById("conversacion").innerHTML += "<b>Tú:</b> " + textoUsuario + "<br>";
+  let t = textoUsuario.toLowerCase();
+
+  // COMANDOS DE VOZ
+  if (t.includes("siguiente") || t.includes("continua") || t.includes("continúa")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a la siguiente frase.<br>";
+    hablarTutor("Perfecto, vamos a la siguiente frase.", "es-ES");
+    setTimeout(() => {{
+      let botones = window.parent.document.querySelectorAll('button');
+      botones.forEach(b => {{ if(b.innerText.includes('Siguiente frase')) b.click(); }});
+    }}, 1500);
+    return;
+  }}
+  if (t.includes("repetir") || t.includes("otra vez") || t.includes("de nuevo")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Claro, te lo repito.<br>";
+    hablarTutor("Claro, te lo repito.", "es-ES");
+    return;
+  }}
+  if (t.includes("gracias") || t.includes("chao") || t.includes("adiós") || t.includes("adios")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> De nada Irvin, fue un gusto enseñarte. Cuando quieras, dime Hola Tutor.<br>";
+    hablarTutor("De nada Irvin, fue un gusto enseñarte. Cuando quieras, dime Hola Tutor.", "es-ES");
+    estado = "espera";
+    document.getElementById("aviso").innerHTML = "🟡 Di: Hola Tutor";
+    return;
+  }}
+
+  // SI DICE UN TEMA - EJ: QUIERO APRENDER PROPORCIONES
+  if (t.includes("proporciones")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a aprender proporciones. Es muy fácil.<br>";
+    hablarTutor("Perfecto, vamos a aprender proporciones. Es muy fácil. Si dos lapiceros cuestan cuatro soles, cuatro lapiceros cuestan ocho soles.", "es-ES");
+    return;
+  }}
+  if (t.includes("fracciones")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Genial, vamos con fracciones.<br>";
+    hablarTutor("Genial, vamos con fracciones. Un medio más un medio es igual a uno entero.", "es-ES");
+    return;
+  }}
+  if (t.includes("ingles") || t.includes("inglés") || t.includes("english")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a practicar inglés.<br>";
+    hablarTutor("Perfect, let's practice English. Repeat with me: I am happy.", "en-US", () => {{
+      hablarTutor("Perfecto, vamos a practicar inglés. Repite conmigo: I am happy.", "es-ES");
+    }});
+    return;
+  }}
+  if (t.includes("verb to be") || t.includes("verbo to be")) {{
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Vamos con el verbo to be.<br>";
+    hablarTutor("I am happy. You are smart. He is a teacher.", "en-US", () => {{
+      hablarTutor("Yo soy feliz. Tú eres inteligente. Él es un profesor.", "es-ES");
+    }});
+    return;
+  }}
+
+  // RESPUESTA GENERAL - SIGUE CONVERSANDO
+  document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Entendido, quieres aprender " + textoUsuario + ". Vamos paso a paso.<br>";
+  if (MODO === "bilingue") {{
+    hablarTutor("Understood, you want to learn " + textoUsuario, "en-US", () => {{
+      hablarTutor("Entendido, quieres aprender " + textoUsuario + ". Vamos paso a paso.", "es-ES");
+    }});
+  }} else {{
+    hablarTutor("Entendido, quieres aprender " + textoUsuario + ". Vamos paso a paso.", "es-ES");
+  }}
+}}
+
+function modoGoogle() {{
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  if (escuchando) return;
+  escuchando = true;
+  rec = new SR(); rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = (e) => {{
+    let texto = e.results[e.results.length-1][0].transcript;
+    let textoLower = texto.toLowerCase();
+
+    // 1. SI ESTA EN ESPERA Y DICE HOLA TUTOR -> SALUDA Y SE QUEDA ENCENDIDO
+    if (estado === "espera" && textoLower.includes("hola tutor")) {{
+      saludoGoogle();
+      return;
+    }}
+    // 2. SI YA ESTA EN DIALOGO, SIGUE CONVERSANDO - NO SE APAGA
+    if (estado === "dialogo") {{
+      // Ignora si repite Hola Tutor
+      if (textoLower.includes("hola tutor")) return;
+      responderDialogo(texto);
+    }}
+  }};
+  rec.onend = () => {{ if(escuchando) {{ try{{ rec.start(); }}catch(e){{}} }} }};
+  try{{ rec.start(); }}catch(e){{}}
+}}
+
+window.addEventListener('load', () => {{ setTimeout(()=>{{ modoGoogle(); }}, 500); }});
+document.addEventListener('click', () => {{ if(!escuchando) modoGoogle(); }}, {{once:true}});
+document.addEventListener('touchstart', () => {{ if(!escuchando) modoGoogle(); }}, {{once:true}});
+</script>
+
+<div id="aviso" style="margin-top:12px; font-size:18px; background:#F5F5F5; padding:14px; border-radius:12px; text-align:center;">🟡 Di: <b>Hola Tutor</b></div>
+<div id="conversacion" style="margin-top:10px; font-size:16px; background:#E8F5E9; padding:12px; border-radius:12px; min-height:60px;">💬 Aquí va a salir nuestra conversación...</div>
+""", height=220)
+
+def limpiar_para_voz(texto):
+    texto = texto.replace("**","").replace("*","").replace("#","").replace("_","").replace("`","").replace(">","")
+    texto = re.sub(r'\[.*?\]\(.*?\)', '', texto)
+    texto = re.sub(r'\s+', ' ', texto)
+    return texto.strip()
+
+def texto_a_audio(texto, lang='es'):
+    texto_limpio = limpiar_para_voz(texto)
+    if not texto_limpio: texto_limpio = "Hola"
+    tts = gTTS(text=texto_limpio, lang=lang, slow=False)
+    buf = io.BytesIO(); tts.write_to_fp(buf); buf.seek(0)
+    return buf
+
+if st.button("▶️ Iniciar Clase"):
+    st.session_state.paso = 0
+    if tema_libre:
+        if es_curso_ingles(tema_libre):
+            st.session_state.clase_actual = [
+                (f"Hello Irvin, today we are going to learn about {tema_libre}.", f"Hola Irvin, hoy vamos a aprender sobre {tema_libre}."),
+                ("Let us go step by step, with easy examples.", "Vamos paso a paso, con ejemplos fáciles."),
+                ("Now, repeat with me and practice.", "Ahora, repite conmigo y practica."),
+            ]
+        else:
+            st.session_state.clase_actual = [
+                (f"Hola Irvin, hoy vamos a aprender sobre {tema_libre}.", f"Hola Irvin, hoy vamos a aprender sobre {tema_libre}."),
+                ("Vamos paso a paso, con ejemplos fáciles.", "Vamos paso a paso, con ejemplos fáciles."),
+                ("Ahora, practiquemos juntos.", "Ahora, practiquemos juntos."),
+            ]
+        st.session_state.titulo_clase = tema_libre
+    else:
+        st.session_state.clase_actual = CLASES[nivel]
+        st.session_state.titulo_clase = nivel
+    st.session_state.es_ingles_clase = es_ingles
+
+if "clase_actual" in st.session_state:
+    clase = st.session_state.clase_actual
+    paso = st.session_state.get("paso", 0)
+    es_ingles_clase = st.session_state.get("es_ingles_clase", False)
+    st.subheader(f"📚 Clase: {st.session_state.get('titulo_clase','')}")
+    st.progress((paso / len(clase)) if len(clase)>0 else 0)
+    if paso < len(clase):
+        ingles, espanol = clase[paso]
+        st.markdown(f"### Paso {paso+1} de {len(clase)}")
+        if es_ingles_clase:
+            st.markdown(f"🇺🇸 **English:** {ingles}")
+            st.markdown(f"🇪🇸 **Español:** {espanol}")
+            col1, col2 = st.columns(2)
+            with col1:
+                st.write("🔊 Escuchar en inglés")
+                st.audio(texto_a_audio(ingles, lang='en'), format="audio/mp3")
+            with col2:
+                st.write("🔊 Escuchar en español")
+                st.audio(texto_a_audio(espanol, lang='es'), format="audio/mp3")
+        else:
+            st.markdown(f"🇪🇸 **Español:** {espanol}")
+            st.write("🔊 Escuchar en español")
+            st.audio(texto_a_audio(espanol, lang='es'), format="audio/mp3")
+        st.info("🎤 Repite en voz alta, luego aprieta Siguiente o di Siguiente")
+        if st.button("➡️ Siguiente frase"):
+            st.session_state.paso += 1
+            st.rerun()
+    else:
+        st.success("🎉 ¡Felicidades Irvin! Terminaste la clase. You did it!")
+        st.balloons()
+        if st.button("🔄 Repetir clase"):
+            st.session_state.paso = 0
+            st.rerun()
