@@ -87,7 +87,7 @@ if st.button("🎙️ Responder al profesor"):
 
         client = Groq(api_key=API_KEY)
         respuesta = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="llama-3.1-8b-instant",
             messages=historial,
             temperature=0.7,
             max_tokens=800
