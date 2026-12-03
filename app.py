@@ -4,10 +4,11 @@ import re
 from gtts import gTTS
 import io
 import speech_recognition as sr
+import difflib
 
 st.set_page_config(page_title="Tutor IA", page_icon="🎓")
 st.title("🎓 Mi Tutor IA")
-st.write("Ahora el microfono SI te escucha. Graba y el tutor te responde.")
+st.write("Ahora SI te evalua. Grabas, y te dice si lo dijiste bien o mal.")
 
 def es_curso_ingles(texto):
     texto = texto.lower()
@@ -81,16 +82,23 @@ def texto_a_audio(texto, lang='es'):
     buf.seek(0)
     return buf
 
-def transcribir_audio(audio_bytes):
+def transcribir_audio(audio_bytes, idioma="es-ES"):
     r = sr.Recognizer()
     with open("temp_grabacion.wav", "wb") as f:
         f.write(audio_bytes.getvalue())
     with sr.AudioFile("temp_grabacion.wav") as source:
         audio = r.record(source)
     try:
-        return r.recognize_google(audio, language="es-ES")
-    except:
-        return ""
+        return r.recognize_google(audio, language=idioma)
+    except Exception as e:
+        return f"ERROR: {e}"
+
+def evaluar_pronunciacion(dicho, esperado):
+    dicho_limpio = dicho.lower().strip()
+    esperado_limpio = esperado.lower().strip()
+    similitud = difflib.SequenceMatcher(None, dicho_limpio, esperado_limpio).ratio()
+    puntaje = int(similitud * 100)
+    return puntaje, similitud
 
 def iniciar_clase_desde_voz(texto_voz):
     t = texto_voz.lower()
@@ -112,38 +120,70 @@ def iniciar_clase_desde_voz(texto_voz):
         st.session_state.es_ingles_clase = True
         st.session_state.paso = 0
         return "Perfecto, vamos a practicar ingles. Repite conmigo: I am happy. Iniciando tu clase."
-    if "pronunciacion" in t or "pronunciación" in t:
-        st.session_state.modo_pronunciacion = True
-        return "Perfecto, vamos a practicar tu pronunciacion. Repite conmigo: I am happy."
     if "siguiente" in t:
         if "clase_actual" in st.session_state:
             st.session_state.paso = st.session_state.get("paso", 0) + 1
         return "Perfecto, vamos a la siguiente frase."
     if "gracias" in t or "chao" in t or "adios" in t:
         return "De nada Irvin, fue un gusto ensenarte. Cuando quieras, dime Hola Tutor."
-    # Si no entiende, usa el curso que elegiste arriba
     st.session_state.clase_actual = CLASES[nivel]
     st.session_state.titulo_clase = nivel
     st.session_state.es_ingles_clase = es_ingles
     st.session_state.paso = 0
     return f"Entendido, vamos a estudiar {texto_voz}. Vamos paso a paso. Iniciando tu clase."
 
-# ESTE ES EL MICROFONO NUEVO QUE SI TE ESCUCHA
-st.subheader("🎤 Habla con tu Tutor")
-st.write("1. Aprieta el microfono, 2. Di: Quiero aprender proporciones, 3. Aprieta Enviar")
-audio = st.audio_input("Aprieta aqui y habla")
-if audio is not None:
-    if st.button("Enviar lo que dije"):
-        with st.spinner("Te estoy escuchando..."):
-            texto_escuchado = transcribir_audio(audio)
-        if texto_escuchado == "":
-            st.warning("No te escuche bien, Irvin. Habla mas cerquita del celular y vuelve a grabar.")
+# ==== AQUI ESTA EL ARREGLO, IRVIN ====
+st.subheader("🎤 Habla con tu Tutor - AHORA SI TE EVALUA")
+st.write("1. Elige abajo que quieres practicar, 2. Graba, 3. Al toque te dice tu nota.")
+
+modo = st.radio("Que quieres que te evalue?", ["Quiero aprender un tema", "Quiero practicar pronunciacion en ingles"], horizontal=True)
+
+if modo == "Quiero practicar pronunciacion en ingles":
+    frase_a_practicar = st.selectbox("Frase a practicar", FRASES_PRONUNCIACION, key="frase_eval")
+    st.info(f"Escucha primero y repite: {frase_a_practicar}")
+    st.audio(texto_a_audio(frase_a_practicar, lang='en'), format="audio/mp3")
+    st.write("Ahora grabate diciendo esa frase:")
+    audio = st.audio_input("Aprieta aqui y di la frase en ingles", key="audio_pronunciacion")
+    if audio is not None:
+        st.success(f"✅ Audio SUBIDO! Se subio bien, Irvin. Tamaño: {len(audio.getvalue())} bytes")
+        st.audio(audio, format="audio/wav")
+        with st.spinner("Te estoy evaluando..."):
+            texto_escuchado = transcribir_audio(audio, idioma="en-US")
+        if texto_escuchado.startswith("ERROR"):
+            st.error("❌ No te escuche bien, Irvin. Habla mas cerquita y mas fuerte. Vuelve a grabar.")
+            st.caption(f"Detalle tecnico: {texto_escuchado}")
         else:
-            st.success(f"Te escuche, dijiste: {texto_escuchado}")
+            st.info(f"👂 Te escuche, dijiste: **{texto_escuchado}**")
+            puntaje, sim = evaluar_pronunciacion(texto_escuchado, frase_a_practicar)
+            st.progress(puntaje / 100)
+            st.write(f"**Tu nota: {puntaje} / 100**")
+            if puntaje >= 85:
+                st.success(f"🎉 ¡MUY BIEN IRVIN! ¡Perfecto! Tu pronunciacion esta excelente. Nota: {puntaje}")
+                st.balloons()
+                st.audio(texto_a_audio("Very good Irvin! Your pronunciation is perfect!", lang='en'), format="audio/mp3")
+            elif puntaje >= 60:
+                st.warning(f"🙂 ¡CASI IRVIN! Te falto un poquito. Tu nota: {puntaje}. Escucha de nuevo y repite.")
+                st.audio(texto_a_audio(frase_a_practicar, lang='en'), format="audio/mp3")
+            else:
+                st.error(f"😅 No te entendi bien, Irvin. Tu nota: {puntaje}. Escucha y repite conmigo: {frase_a_practicar}")
+                st.audio(texto_a_audio(frase_a_practicar, lang='en'), format="audio/mp3")
+            if st.button("Intentar de nuevo la misma frase"):
+                st.rerun()
+else:
+    st.write("Ejemplo: Di: Quiero aprender proporciones")
+    audio2 = st.audio_input("Aprieta aqui y di que quieres aprender", key="audio_tema")
+    if audio2 is not None:
+        st.success(f"✅ Audio SUBIDO! Se subio bien, Irvin. Tamaño: {len(audio2.getvalue())} bytes")
+        st.audio(audio2, format="audio/wav")
+        with st.spinner("Te estoy escuchando..."):
+            texto_escuchado = transcribir_audio(audio2, idioma="es-ES")
+        if texto_escuchado.startswith("ERROR"):
+            st.error("❌ No te escuche bien, Irvin. Vuelve a grabar mas cerquita.")
+        else:
+            st.success(f"👂 Te escuche, dijiste: **{texto_escuchado}**")
             respuesta = iniciar_clase_desde_voz(texto_escuchado)
             st.info(f"Tutor: {respuesta}")
             st.audio(texto_a_audio(respuesta, lang='es'), format="audio/mp3")
-            st.rerun()
 
 if st.button("Iniciar Clase"):
     st.session_state.paso = 0
@@ -190,7 +230,7 @@ if "clase_actual" in st.session_state:
             st.markdown(f"Español: {espanol}")
             st.write("Escuchar en español")
             st.audio(texto_a_audio(espanol, lang='es'), format="audio/mp3")
-        st.info("Repite en voz alta, luego aprieta Siguiente o graba: Siguiente")
+        st.info("Repite en voz alta, luego aprieta Siguiente")
         if st.button("Siguiente frase"):
             st.session_state.paso += 1
             st.rerun()
@@ -200,10 +240,3 @@ if "clase_actual" in st.session_state:
         if st.button("Repetir clase"):
             st.session_state.paso = 0
             st.rerun()
-
-st.divider()
-st.subheader("Practica tu pronunciación en inglés")
-frase_elegida = st.selectbox("Elige la frase para practicar", FRASES_PRONUNCIACION)
-st.audio(texto_a_audio(frase_elegida, lang='en'), format="audio/mp3")
-st.info(f"Ahora di en voz alta: {frase_elegida}")
-st.write("Graba tu pronunciacion arriba y el tutor te corrige.")
