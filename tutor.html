@@ -16,7 +16,7 @@ function hablarTutor(texto, idioma, cuandoTermine) {
   voz.lang = idioma || "es-ES";
   voz.rate = 0.95;
   voz.onend = function() {
-    setTimeout(function() { hablando = false; if (cuandoTermine) cuandoTermine(); }, 600);
+    setTimeout(function() { hablando = false; if (cuandoTermine) cuandoTermine(); }, 800);
   };
   voz.onerror = function() { hablando = false; };
   window.speechSynthesis.speak(voz);
@@ -40,7 +40,8 @@ function iniciarClaseAutomatica() {
     if (intentos > 10) { clearInterval(intervalo); }
   }, 500);
 }
-function iniciarTimer10Seg() {
+// ARREGLADO: AHORA SON 20 SEGUNDOS, NO 10
+function iniciarTimer20Seg() {
   clearTimeout(timerApagado);
   timerApagado = setTimeout(function() {
     if (estado === "dialogo") {
@@ -49,13 +50,13 @@ function iniciarTimer10Seg() {
       document.getElementById("conversacion").innerHTML += "<br><b>Tutor:</b> No te escuche, me apago. Cuando quieras, dime Hola Tutor.<br>";
       hablarTutor("No te escuche, me apago. Cuando quieras, dime Hola Tutor.", "es-ES");
     }
-  }, 10000);
+  }, 20000);
 }
 function saludoGoogle() {
   estado = "dialogo";
-  document.getElementById("aviso").innerHTML = "HOLA IRVIN, TE ESCUCHO... Dime que quieres aprender. Tienes 10 segundos. Luego me apago.";
+  document.getElementById("aviso").innerHTML = "HOLA IRVIN, TE ESCUCHO... Dime que quieres aprender. Tienes 20 segundos.";
   document.getElementById("conversacion").innerHTML = "<b>Tutor:</b> Hola Irvin, te escucho. Que quieres aprender hoy?<br>";
-  hablarTutor("Hola Irvin, te escucho. Que quieres aprender hoy?", "es-ES", function() { iniciarTimer10Seg(); });
+  hablarTutor("Hola Irvin, te escucho. Que quieres aprender hoy?", "es-ES", function() { iniciarTimer20Seg(); });
 }
 function empezarPronunciacion() {
   estado = "dialogo";
@@ -66,7 +67,7 @@ function empezarPronunciacion() {
   document.getElementById("aviso").innerHTML = "PRACTICA: Repite en ingles: " + frasePractica;
   hablarTutor("Repeat with me: " + frasePractica, "en-US", function() {
     document.getElementById("aviso").innerHTML = "Ahora TU, repite en ingles: " + frasePractica;
-    hablarTutor("Ahora tu, repite en ingles.", "es-ES", function() { iniciarTimer10Seg(); });
+    hablarTutor("Ahora tu, repite en ingles.", "es-ES", function() { iniciarTimer20Seg(); });
   });
 }
 function corregirPronunciacion(textoUsuario) {
@@ -152,12 +153,14 @@ function modoGoogle() {
   rec = new SR();
   rec.lang = "es-ES";
   rec.continuous = true;
-  rec.interimResults = false;
+  rec.interimResults = true;
   rec.onresult = function(e) {
-    if (hablando) return;
     let texto = e.results[e.results.length - 1][0].transcript;
     let textoLower = texto.toLowerCase();
-    if (ultimaFraseTutor !== "" && textoLower.includes(ultimaFraseTutor.substring(0, 15))) return;
+    // ARREGLADO: Si te escucha aunque sea un poquito, ya no se apaga
+    if (estado === "dialogo") { clearTimeout(timerApagado); iniciarTimer20Seg(); }
+    if (hablando) return;
+    if (ultimaFraseTutor !== "" && textoLower.includes(ultimaFraseTutor.substring(0, 10))) return;
     if (textoLower.includes("hola irvin, te escucho")) return;
     if (textoLower.includes("que quieres aprender hoy")) return;
     if (estado === "espera" && textoLower.includes("hola tutor")) {
@@ -166,6 +169,7 @@ function modoGoogle() {
     }
     if (estado === "dialogo") {
       if (textoLower.includes("hola tutor")) return;
+      if (e.results[e.results.length - 1].isFinal === false) return;
       if (esperandoPronunciacion) {
         corregirPronunciacion(texto);
         return;
