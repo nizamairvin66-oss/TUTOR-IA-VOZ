@@ -5,105 +5,126 @@ let estado = "espera";
 let hablando = false;
 let ultimaFraseTutor = "";
 let frasePractica = "I am happy";
-let esperandoPronunciacion = false;
+let esperandoRespuesta = false;
+let preguntaActual = "";
 
 function hablarTutor(texto, idioma, cuandoTermine) {
   hablando = true;
+  esperandoRespuesta = false;
   ultimaFraseTutor = texto.toLowerCase();
   window.speechSynthesis.cancel();
   let voz = new SpeechSynthesisUtterance(texto);
   voz.lang = idioma || "es-ES";
-  voz.rate = 0.95;
+  voz.rate = 0.9;
   voz.onend = function() {
-    setTimeout(function() { hablando = false; if (cuandoTermine) cuandoTermine(); }, 800);
+    setTimeout(function() {
+      hablando = false;
+      esperandoRespuesta = true;
+      document.getElementById("aviso").innerHTML = "🎤 MICRO ENCENDIDO... Habla ahora, Irvin.";
+      if (cuandoTermine) cuandoTermine();
+    }, 600);
   };
-  voz.onerror = function() { hablando = false; };
+  voz.onerror = function() { hablando = false; esperandoRespuesta = true; };
   window.speechSynthesis.speak(voz);
-}
-function apagarDespuesDeResponder() {
-  estado = "espera";
-  esperandoPronunciacion = false;
-  document.getElementById("aviso").innerHTML = "Estoy dormido... Di: <b>Hola Tutor</b> para despertarme";
 }
 function saludoMagico() {
   estado = "dialogo";
-  document.getElementById("aviso").innerHTML = "HOLA IRVIN, TE ESCUCHO... Dime que quieres aprender.";
+  document.getElementById("aviso").innerHTML = "HOLA IRVIN, TE ESCUCHO...";
   document.getElementById("conversacion").innerHTML = "<b>Tutor:</b> Hola Irvin, te escucho. Que quieres aprender hoy?<br>";
   hablarTutor("Hola Irvin, te escucho. Que quieres aprender hoy?", "es-ES");
 }
+function preguntarMatematica() {
+  preguntaActual = "cuanto es 2 mas 2";
+  document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Vamos con matemática. ¿Cuánto es 2 más 2?<br>";
+  hablarTutor("Vamos con matemática. Cuanto es 2 mas 2?", "es-ES");
+}
 function empezarPronunciacion() {
   estado = "dialogo";
-  esperandoPronunciacion = true;
   let sel = document.getElementById("fraseSelect");
   if (sel) { frasePractica = sel.value; }
-  document.getElementById("conversacion").innerHTML += "<br><b>Tutor:</b> Vamos a practicar pronunciacion. Repite: " + frasePractica + "<br>";
-  document.getElementById("aviso").innerHTML = "PRACTICA: Repite en ingles: " + frasePractica;
+  preguntaActual = "repite";
+  document.getElementById("conversacion").innerHTML += "<br><b>Tutor:</b> Vamos a practicar. Repite: " + frasePractica + "<br>";
   hablarTutor("Repeat with me: " + frasePractica, "en-US", function() {
     hablarTutor("Ahora tu, repite en ingles. Repite en ingles: " + frasePractica, "es-ES");
   });
 }
-function corregirPronunciacion(textoUsuario) {
-  esperandoPronunciacion = false;
-  document.getElementById("conversacion").innerHTML += "<b>Tu (ingles):</b> " + textoUsuario + "<br>";
-  let dicho = textoUsuario.toLowerCase().replace(/[^a-z ]/g, "").trim();
-  let esperado = frasePractica.toLowerCase().trim();
-  let palabrasEsperadas = esperado.split(" ");
-  let aciertos = 0;
-  palabrasEsperadas.forEach(function(p) { if (dicho.includes(p)) aciertos++; });
-  if (dicho === esperado || aciertos === palabrasEsperadas.length) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Muy bien Irvin! Tu pronunciacion esta perfecta!<br>";
-    hablarTutor("Very good Irvin! Your pronunciation is perfect!", "en-US", function() {
-      hablarTutor("Muy bien Irvin! Tu pronunciacion esta perfecta!", "es-ES", function() { apagarDespuesDeResponder(); });
-    });
-  } else if (aciertos >= 2) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Casi Irvin! Repite conmigo: " + frasePractica + "<br>";
-    hablarTutor("Almost Irvin! Repeat with me: " + frasePractica, "en-US", function() {
-      hablarTutor("Casi Irvin! Repite conmigo: " + frasePractica, "es-ES", function() { apagarDespuesDeResponder(); });
-    });
-  } else {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> No te entendi bien. Escucha y repite: " + frasePractica + "<br>";
-    hablarTutor("Listen and repeat: " + frasePractica, "en-US", function() {
-      hablarTutor("Escucha y repite: " + frasePractica, "es-ES", function() { apagarDespuesDeResponder(); });
-    });
+// TUTOR 100% HONESTO - Te dice en que fallaste
+function evaluarHonesto(textoUsuario) {
+  document.getElementById("conversacion").innerHTML += "<b>Tu:</b> " + textoUsuario + "<br>";
+  let t = textoUsuario.toLowerCase().trim();
+  // MATEMATICA HONESTA
+  if (preguntaActual === "cuanto es 2 mas 2") {
+    if (t.includes("4") || t.includes("cuatro")) {
+      document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Irvin, te voy a ser honesto. Lo hiciste BIEN. Tu respuesta es correcta, es 4. No tienes nada que mejorar aquí.<br>";
+      hablarTutor("Irvin, te voy a ser honesto. Lo hiciste bien. Tu respuesta es correcta, es 4. No tienes nada que mejorar aqui.", "es-ES");
+    } else {
+      document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Irvin, te voy a ser honesto. Eso estuvo MAL. Dijiste: " + textoUsuario + ". La respuesta correcta es 4, no " + textoUsuario + ". Tienes que mejorar en las sumas. Piensa: 2 mas 2 es 4.<br>";
+      hablarTutor("Irvin, te voy a ser honesto. Eso estuvo mal. Dijiste " + textoUsuario + ". La respuesta correcta es 4. Tienes que mejorar en las sumas. Piensa: 2 mas 2 es 4.", "es-ES");
+    }
+    return;
   }
+  // INGLES HONESTO
+  if (preguntaActual === "repite") {
+    let dichoLimpio = t.replace(/[^a-z ]/g, "").trim();
+    let dichoPalabras = dichoLimpio.split(" ").filter(function(w){return w.length>0});
+    let esperado = frasePractica.toLowerCase().trim();
+    let esperadoPalabras = esperado.split(" ");
+    let faltan = [];
+    let correctas = 0;
+    esperadoPalabras.forEach(function(p) {
+      if (dichoLimpio.includes(p)) { correctas++; } else { faltan.push(p); }
+    });
+    let nota = Math.round((correctas / esperadoPalabras.length) * 100);
+    if (nota === 100) {
+      document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Irvin, te voy a ser honesto. Nota: 100. Lo hiciste PERFECTO. Dijiste todas las palabras bien: " + frasePractica + ". No tienes nada que mejorar en esta frase. Vamos con otra más difícil.<br>";
+      hablarTutor("Irvin, te voy a ser honesto. Tu nota es 100. Lo hiciste perfecto. Dijiste todas las palabras bien. No tienes nada que mejorar en esta frase. Vamos con otra mas dificil.", "es-ES", function() {
+        hablarTutor("Very good Irvin! Perfect!", "en-US");
+      });
+    } else if (nota >= 60) {
+      let queFalta = faltan.join(", ");
+      document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Irvin, te voy a ser honesto. Nota: " + nota + ". Casi lo logras, pero NO estuvo perfecto. Te faltó decir: " + queFalta + ". Dijiste: " + textoUsuario + ". Debes mejorar en la palabra: " + queFalta + ". Escucha bien y repite solo esa palabra.<br>";
+      hablarTutor("Irvin, te voy a ser honesto. Tu nota es " + nota + ". Casi lo logras, pero no estuvo perfecto. Te falto decir: " + queFalta + ". Debes mejorar en esa palabra. Repite conmigo: " + queFalta, "es-ES", function() {
+        hablarTutor("Repeat: " + queFalta, "en-US");
+      });
+    } else {
+      document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Irvin, te voy a ser honesto. Nota: " + nota + ". Eso estuvo MAL. Te pedí que dijeras: " + frasePractica + ". Tu dijiste: " + textoUsuario + ". Te faltaron casi todas las palabras: " + faltan.join(", ") + ". Tienes que mejorar escuchando primero. Escucha despacio y repite palabra por palabra.<br>";
+      hablarTutor("Irvin, te voy a ser honesto. Tu nota es " + nota + ". Eso estuvo mal. Te pedi que dijeras: " + frasePractica + ". Tu dijiste: " + textoUsuario + ". Te faltaron casi todas las palabras. Tienes que mejorar escuchando primero. Escucha despacio y repite palabra por palabra.", "es-ES", function() {
+        hablarTutor("Listen and repeat: " + frasePractica, "en-US");
+      });
+    }
+    return;
+  }
+  responderDialogo(textoUsuario);
 }
 function responderDialogo(textoUsuario) {
-  document.getElementById("conversacion").innerHTML += "<b>Tu:</b> " + textoUsuario + "<br>";
   let t = textoUsuario.toLowerCase();
-  if (t.includes("pronunciacion") || t.includes("practicar ingles") || t.includes("corrigeme")) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a practicar tu pronunciacion.<br>";
-    hablarTutor("Perfecto, vamos a practicar tu pronunciacion.", "es-ES", function() { empezarPronunciacion(); });
+  if (t.includes("pronunciacion") || t.includes("practicar ingles") || t.includes("corrigeme") || t.includes("ingles") || t.includes("english")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a practicar tu pronunciación. Te voy a ser honesto con tu nota.<br>";
+    hablarTutor("Perfecto, vamos a practicar tu pronunciacion. Te voy a ser honesto con tu nota.", "es-ES", function() { empezarPronunciacion(); });
     return;
   }
-  if (t.includes("siguiente") || t.includes("continua")) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a la siguiente frase.<br>";
-    hablarTutor("Perfecto, vamos a la siguiente frase.", "es-ES", function() { apagarDespuesDeResponder(); });
-    return;
-  }
-  if (t.includes("gracias") || t.includes("chao") || t.includes("adios")) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> De nada Irvin, fue un gusto ensenarte.<br>";
-    hablarTutor("De nada Irvin, fue un gusto ensenarte. Cuando quieras, dime Hola Tutor.", "es-ES", function() { apagarDespuesDeResponder(); });
-    return;
-  }
-  if (t.includes("proporciones")) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a aprender proporciones.<br>";
-    hablarTutor("Perfecto, vamos a aprender proporciones. Si dos lapiceros cuestan cuatro soles, cuatro lapiceros cuestan ocho soles.", "es-ES", function() { apagarDespuesDeResponder(); });
+  if (t.includes("matematica") || t.includes("matemática") || t.includes("cuanto es") || t.includes("proporciones") || t.includes("suma")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos con matemática. Te voy a decir si está bien o mal, sin mentirte.<br>";
+    hablarTutor("Perfecto, vamos con matematica. Te voy a decir si esta bien o mal, sin mentirte.", "es-ES", function() { preguntarMatematica(); });
     return;
   }
   if (t.includes("fracciones")) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Genial, vamos con fracciones.<br>";
-    hablarTutor("Genial, vamos con fracciones. Un medio mas un medio es igual a uno entero.", "es-ES", function() { apagarDespuesDeResponder(); });
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Genial, vamos con fracciones. Un medio más un medio es uno entero.<br>";
+    hablarTutor("Genial, vamos con fracciones. Un medio mas un medio es igual a uno entero.", "es-ES");
     return;
   }
-  if (t.includes("ingles") || t.includes("english")) {
-    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos a practicar ingles.<br>";
-    hablarTutor("Perfect, lets practice English. Repeat with me: I am happy.", "en-US", function() {
-      hablarTutor("Perfecto, vamos a practicar ingles. Repite conmigo: I am happy.", "es-ES", function() { apagarDespuesDeResponder(); });
-    });
+  if (t.includes("gracias") || t.includes("chao") || t.includes("adios")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> De nada Irvin, fue un gusto enseñarte. Sigue practicando, vas mejorando.<br>";
+    hablarTutor("De nada Irvin, fue un gusto ensenarte. Sigue practicando, vas mejorando.", "es-ES", function() { estado = "espera"; });
+    return;
+  }
+  if (t.includes("siguiente") || t.includes("otra") || t.includes("continua")) {
+    document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Perfecto, vamos con otra.<br>";
+    hablarTutor("Perfecto, vamos con otra pregunta.", "es-ES", function() { preguntarMatematica(); });
     return;
   }
   document.getElementById("conversacion").innerHTML += "<b>Tutor:</b> Entendido, quieres aprender " + textoUsuario + ".<br>";
-  hablarTutor("Entendido, quieres aprender " + textoUsuario + ". Vamos paso a paso.", "es-ES", function() { apagarDespuesDeResponder(); });
+  hablarTutor("Entendido, quieres aprender " + textoUsuario + ". Vamos paso a paso.", "es-ES");
 }
 function activarEscucha() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -130,8 +151,9 @@ function activarEscucha() {
     if (estado === "dialogo") {
       if (textoLower.includes("hola tutor")) return;
       if (e.results[e.results.length - 1].isFinal === false) return;
-      if (esperandoPronunciacion) { corregirPronunciacion(texto); return; }
-      responderDialogo(texto);
+      if (!esperandoRespuesta) return;
+      esperandoRespuesta = false;
+      evaluarHonesto(texto);
     }
   };
   rec.onend = function() { if (escuchando) { try { rec.start(); } catch(e) {} } };
@@ -142,22 +164,4 @@ document.addEventListener("touchstart", activarEscucha);
 window.addEventListener("load", function(){ setTimeout(activarEscucha, 500); });
 </script>
 
-<div id="zonaMagica" style="margin-top:12px; font-size:19px; background:#E8F5E9; padding:18px; border-radius:14px; text-align:center; border:2px dashed #00C853;">
-🎤 <b>Toca aquí 1 vez y di: Hola Tutor</b><br>
-<span style="font-size:15px;">Ya no hay botón, solo toca la pantalla</span>
-</div>
-
-<div id="aviso" style="margin-top:10px; font-size:17px; background:#F5F5F5; padding:12px; border-radius:12px; text-align:center;">Te estoy esperando... Di: <b>Hola Tutor</b></div>
-<div id="conversacion" style="margin-top:10px; font-size:16px; background:#FFF8E1; padding:12px; border-radius:12px; min-height:60px;">Aqui va a salir nuestra conversacion...</div>
-<div style="margin-top:10px; background:#FFF3E0; padding:12px; border-radius:12px;">
-<b>Practicar pronunciacion en ingles:</b><br>
-<select id="fraseSelect" style="padding:8px; font-size:16px; margin-top:6px; width:100%;">
-<option>I am happy</option>
-<option>I am Irvin</option>
-<option>You are my friend</option>
-<option>Hello, my name is Irvin</option>
-<option>I am from Peru</option>
-<option>I am smart</option>
-</select><br>
-<button onclick="empezarPronunciacion()" style="margin-top:8px; padding:12px 18px; font-size:16px; background:#FF6D00; color:white; border:none; border-radius:10px; width:100%;">Practicar pronunciacion - Primero ingles, luego español</button>
-</div>
+<div id="zonaMagica" style="margin-top:12px; font-size:19px; background:#E8F5E9; padding:18px; border-radius:14px; text-align:center
