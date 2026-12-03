@@ -55,7 +55,7 @@ if st.button("▶️ Iniciar Clase"):
 
         client = Groq(api_key=API_KEY)
         respuesta = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="llama-3.1-8b-instant",
             messages=[
                 {"role": "system", "content": sistema},
                 {"role": "user", "content": f"Empieza la clase de {tema}."}
