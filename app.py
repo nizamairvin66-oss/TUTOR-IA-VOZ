@@ -6,14 +6,35 @@ import io
 
 st.set_page_config(page_title="Tutor IA - Inglés", page_icon="🎓")
 st.title("🎓 Mi Tutor IA de Inglés")
-st.write("Solo di **Hola Tutor** y yo me activo solo")
+st.write("Solo di **Hola Tutor** y yo te respondo con voz")
 
 # ======================================================
-# MICROFONO AUTO - SE ACTIVA SOLO AL DECIR HOLA TUTOR
+# 1. MICROFONO + VOZ DEL TUTOR - RESPONDE HABLANDO
 # ======================================================
 components.html("""
 <script>
-let rec; let escuchando = false; let intentoAuto = 0;
+let rec; let escuchando = false;
+
+function hablarTutor(texto, idioma) {
+  // Para el reconocimiento mientras habla, para que no se confunda
+  try { if(rec) rec.stop(); } catch(e){}
+  window.speechSynthesis.cancel();
+  let voz = new SpeechSynthesisUtterance(texto);
+  voz.lang = idioma || 'es-ES';
+  voz.rate = 0.95;
+  voz.pitch = 1;
+  // Cuando termina de hablar, vuelve a escuchar
+  voz.onend = () => { setTimeout(()=>{ try{ rec.start(); }catch(e){} }, 300); };
+  window.speechSynthesis.speak(voz);
+}
+
+function hablarTutorDoble() {
+  // Primero en Español, luego en Inglés
+  hablarTutor("Hola Irvin, te escucho. ¿Qué quieres aprender hoy?", "es-ES");
+  setTimeout(() => {
+    hablarTutor("Hello Irvin, I am listening. What do you want to learn today?", "en-US");
+  }, 4000);
+}
 
 function activarEscucha() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -23,45 +44,50 @@ function activarEscucha() {
   rec = new SR(); rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = false;
   rec.onresult = (e) => {
     let texto = e.results[e.results.length-1][0].transcript.toLowerCase();
-    console.log("Escuche:", texto);
     if (texto.includes("hola tutor")) {
-      let sonido = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); sonido.play();
-      document.getElementById("aviso").innerHTML = "<h2 style='color:green'>✅ HOLA IRVIN, TE ESCUCHO... ¿QUÉ QUIERES APRENDER HOY?</h2>";
-      // Activa solo el tutor
+      document.getElementById("aviso").innerHTML = "<h2 style='color:green'>✅ HOLA IRVIN, TE ESCUCHO...</h2>";
+      // 🔥 AQUÍ EL TUTOR RESPONDE CON VOZ
+      hablarTutorDoble();
       setTimeout(() => {
         let botones = window.parent.document.querySelectorAll('button');
         botones.forEach(b => { if(b.innerText.includes('Iniciar Clase')) b.click(); });
-      }, 600);
+      }, 8000);
     }
   };
   rec.onend = () => { if(escuchando) { try{ rec.start(); }catch(e){} } };
-  rec.onerror = (e) => { console.log("Error mic:", e); };
   try{ rec.start(); }catch(e){}
-  document.getElementById("aviso").innerHTML = "<b>🎤 Estoy escuchando... Di: Hola Tutor</b> <br><span style='font-size:13px'>Si no se activa solo, aprieta el botón azul una vez y dale Permitir</span>";
+  document.getElementById("aviso").innerHTML = "<b>🎤 Estoy escuchando... Di: Hola Tutor</b>";
 }
 
-// INTENTO AUTOMATICO AL ENTRAR A LA APP
-window.addEventListener('load', () => {
-  setTimeout(() => { activarEscucha(); }, 1000);
-});
-// Si Chrome lo bloquea, lo vuelve a intentar cuando tocas la pantalla
+// SE ACTIVA SOLO AL ENTRAR
+window.addEventListener('load', () => { setTimeout(()=>{ activarEscucha(); }, 1000); });
 document.addEventListener('click', () => { if(!escuchando) activarEscucha(); });
 
 function hablarAhora() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let r2 = new SR(); r2.lang = 'es-ES';
-  r2.onresult = (e) => { document.getElementById("aviso").innerHTML = "<b>Escuche: " + e.results[0][0].transcript + "</b>"; };
+  r2.onresult = (e) => {
+    let t = e.results[0][0].transcript;
+    document.getElementById("aviso").innerHTML = "<b>Escuche: " + t + "</b>";
+    hablarTutor("Te escuché, dijiste: " + t, "es-ES");
+  };
   r2.start(); document.getElementById("aviso").innerHTML = "<b>🎤 Habla ahora...</b>";
+}
+
+function probarVoz() {
+  hablarTutorDoble();
 }
 </script>
 
 <button onclick="activarEscucha()" style="padding:12px 18px; font-size:17px; background:#4285F4; color:white; border:none; border-radius:10px; margin-right:10px;">🎤 Activar escucha: Hola Tutor</button>
 <button onclick="hablarAhora()" style="padding:12px 18px; font-size:17px; background:#34A853; color:white; border:none; border-radius:10px;">🗣️ Hablar ahora</button>
+<br><br>
+<button onclick="probarVoz()" style="padding:12px 18px; font-size:17px; background:#FF6D00; color:white; border:none; border-radius:10px;">🔊 Probar voz del tutor</button>
 <div id="aviso" style="margin-top:12px; font-size:17px; background:#E8F0FE; padding:10px; border-radius:10px;">⏳ Encendiendo micrófono automático...</div>
-""", height=150)
+""", height=190)
 
 # ======================================================
-# LIMPIAR TEXTO - SIN ASTERISCO
+# 2. LIMPIAR TEXTO - SIN ASTERISCO
 # ======================================================
 def limpiar_para_voz(texto):
     texto = texto.replace("**","").replace("*","").replace("#","").replace("_","").replace("`","").replace(">","")
@@ -77,7 +103,7 @@ def texto_a_audio(texto, lang='es'):
     return buf
 
 # ======================================================
-# CLASES BILINGUES
+# 3. CLASES BILINGUES
 # ======================================================
 CLASES = {
     "🟢 Principiante - Verb to be": [
@@ -107,7 +133,7 @@ CLASES = {
 }
 
 # ======================================================
-# APP
+# 4. APP
 # ======================================================
 st.divider()
 nivel = st.selectbox("📊 Elige tu nivel y tema", list(CLASES.keys()))
@@ -135,3 +161,22 @@ if "clase_actual" in st.session_state:
     if paso < len(clase):
         ingles, espanol = clase[paso]
         st.markdown(f"### Paso {paso+1} de {len(clase)}")
+        st.markdown(f"🇺🇸 **English:** {ingles}")
+        st.markdown(f"🇪🇸 **Español:** {espanol}")
+        col1, col2 = st.columns(2)
+        with col1:
+            st.write("🔊 Escuchar en inglés")
+            st.audio(texto_a_audio(ingles, lang='en'), format="audio/mp3")
+        with col2:
+            st.write("🔊 Escuchar en español")
+            st.audio(texto_a_audio(espanol, lang='es'), format="audio/mp3")
+        st.info("🎤 Repite en voz alta en inglés, luego aprieta Siguiente")
+        if st.button("➡️ Siguiente frase"):
+            st.session_state.paso += 1
+            st.rerun()
+    else:
+        st.success("🎉 ¡Felicidades Irvin! Terminaste la clase. You did it!")
+        st.balloons()
+        if st.button("🔄 Repetir clase"):
+            st.session_state.paso = 0
+            st.rerun()
