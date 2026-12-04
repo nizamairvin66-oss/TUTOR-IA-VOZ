@@ -22,6 +22,8 @@ def generar_contenido(API_KEY, curso, nivel, tema, cant):
         data["messages"] = [{"role": "system", "content": msg1}, {"role": "user", "content": msg2}]
         r = requests.post(url, headers=head, json=data, timeout=60)
         d = r.json()
+        if "choices" not in d:
+            return "Error Groq: " + str(d)
         return d["choices"][0]["message"]["content"]
     except Exception as e:
         return "Error al generar clase: " + str(e)
