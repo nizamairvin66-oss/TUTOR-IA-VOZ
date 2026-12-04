@@ -113,35 +113,56 @@ async def _voz(texto):
             mp3 += chunk["data"]
     return mp3
 def crear_mp3(texto, tema="este tema", cantidad_tarea=3, es_bienvenida=False):
-    import io
-    try:
-        import asyncio
-        import edge_tts
-        async def _generar():
-            communicate = edge_tts.Communicate(texto, "es-PE-RaulNeural")
-            audio_bytes = b""
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    audio_bytes += chunk["data"]
-            return audio_bytes
-        try:
-            loop = asyncio.get_event_loop()
-        except RuntimeError:
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-        datos = loop.run_until_complete(_generar())
-        if datos:
-            return datos
-    except Exception:
-        pass
-    try:
-        from gtts import gTTS
-        mp3 = io.BytesIO()
-        tts = gTTS(text=limpiar(texto), lang="es", slow=False)
-        tts.write_to_fp(mp3)
-        return mp3.getvalue()
-    except Exception:
+    import io, re
+    texto = limpiar(texto) if texto else ""
+    if not texto:
         return None
+    oraciones = re.split(r'(?<=[.!?])\s+', texto)
+    pedazos = []
+    actual = ""
+    for o in oraciones:
+        if len(actual) + len(o) < 800:
+            actual += " " + o
+        else:
+            if actual: pedazos.append(actual.strip())
+            actual = o
+    if actual: pedazos.append(actual.strip())
+    if not pedazos: pedazos = [texto[:800]]
+    audio_total = b""
+    for pedazo in pedazos:
+        datos = None
+        try:
+            import asyncio
+            import edge_tts
+            async def _generar(t):
+                communicate = edge_tts.Communicate(t, "es-PE-RaulNeural")
+                b = b""
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        b += chunk["data"]
+                return b
+            try:
+                loop = asyncio.get_event_loop()
+            except RuntimeError:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+            datos = loop.run_until_complete(_generar(pedazo))
+        except Exception:
+            datos = None
+        if not datos:
+            try:
+                from gtts import gTTS
+                mp3 = io.BytesIO()
+                tts = gTTS(text=pedazo, lang="es", slow=False)
+                tts.write_to_fp(mp3)
+                datos = mp3.getvalue()
+            except Exception:
+                datos = None
+        if datos:
+            audio_total += datos
+    if audio_total:
+        return audio_total
+    return None
 
 
 def crear_bienvenida_mp3(nombre="amigo"):
