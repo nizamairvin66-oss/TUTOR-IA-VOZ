@@ -1,283 +1,235 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import re
 from gtts import gTTS
 import io
-import speech_recognition as sr
-import difflib
-from pydub import AudioSegment
+import base64
+from groq import Groq
 
-st.set_page_config(page_title="Tutor IA", page_icon="🎓")
-st.title("🎓 Mi Tutor IA")
-st.write("Di: Hola Tutor y el tutor te escucha. Primero habla en ingles, luego en español.")
+st.set_page_config(page_title="TUTOR IA - Irvin", page_icon="🎓", layout="wide")
 
-def es_curso_ingles(texto):
-    texto = texto.lower()
-    palabras = ["ingles", "inglés", "english", "verb", "present", "past", "vocabulary", "grammar"]
-    return any(p in texto for p in palabras)
-
-CLASES = {
-    "Ingles Principiante - Verb to be": [
-        ("Hello Irvin, welcome to your English class.", "Hola Irvin, bienvenido a tu clase de inglés."),
-        ("Today we are going to learn the verb to be.", "Hoy vamos a aprender el verbo to be."),
-        ("I am Irvin. I am happy.", "Yo soy Irvin. Yo estoy feliz."),
-        ("You are my friend. You are smart.", "Tú eres mi amigo. Tú eres inteligente."),
-        ("Now repeat with me: I am happy.", "Ahora repite conmigo: I am happy."),
-    ],
-    "Ingles Principiante - Presentaciones": [
-        ("Hello, my name is Irvin. Nice to meet you.", "Hola, mi nombre es Irvin. Mucho gusto."),
-        ("Where are you from? I am from Peru.", "¿De dónde eres? Yo soy de Perú."),
-    ],
-    "Ingles Intermedio - Rutinas": [
-        ("Every morning, I wake up at six oclock.", "Cada mañana, me levanto a las seis en punto."),
-        ("In the evening, I study English for one hour.", "En la noche, estudio inglés por una hora."),
-    ],
-    "Matematicas - Proporciones": [
-        ("Hoy vamos a aprender proporciones.", "Hoy vamos a aprender proporciones."),
-        ("Si 2 lapiceros cuestan 4 soles, 4 lapiceros cuestan 8 soles.", "Si 2 lapiceros cuestan 4 soles, 4 lapiceros cuestan 8 soles."),
-        ("Para resolver, multiplicamos en cruz.", "Para resolver, multiplicamos en cruz."),
-    ],
-    "Matematicas - Fracciones": [
-        ("Hoy vamos a aprender fracciones.", "Hoy vamos a aprender fracciones."),
-        ("Un medio más un medio es igual a uno entero.", "Un medio más un medio es igual a uno entero."),
-    ],
-}
-
-TRADUCCIONES = {
-    "I am happy": "Yo estoy feliz",
-    "I am Irvin": "Yo soy Irvin",
-    "You are my friend": "Tu eres mi amigo",
-    "Hello, my name is Irvin": "Hola, mi nombre es Irvin",
-    "I am from Peru": "Yo soy de Peru",
-    "I am smart": "Yo soy inteligente",
-}
-
-FRASES_PRONUNCIACION = list(TRADUCCIONES.keys())
-
-st.divider()
-nivel = st.selectbox("Elige tu curso ANTES de hablarle", list(CLASES.keys()))
-tema_libre = st.text_input("O escribe un tema libre", "")
-if tema_libre != "":
-    titulo_para_detectar = tema_libre
-else:
-    titulo_para_detectar = nivel
-es_ingles = es_curso_ingles(titulo_para_detectar)
-
-if es_ingles:
-    st.info("Curso de Inglés: Primero habla en Inglés, luego en Español para que sepas que dice.")
-else:
-    st.info("Otro curso: Solo Español")
-
-with open("tutor.html", "r", encoding="utf-8") as f:
-    html_code = f.read()
-components.html(html_code, height=420)
-
+# ---------- LIMPIAR TEXTO PARA VOZ (SIN ASTERISCO) ----------
 def limpiar_para_voz(texto):
-    texto = texto.replace("**", "").replace("*", "").replace("#", "").replace("_", "").replace("`", "").replace(">", "")
-    texto = re.sub(r'\[.*?\]\(.*?\)', '', texto)
-    texto = re.sub(r'\s+', ' ', texto)
+    texto = re.sub(r'\*+', '', texto)
+    texto = re.sub(r'#+', '', texto)
+    texto = re.sub(r'[_`~>]', '', texto)
+    texto = texto.replace('✅', 'Correcto.').replace('❌', 'Incorrecto.')
     return texto.strip()
 
-def texto_a_audio(texto, lang='es'):
-    texto_limpio = limpiar_para_voz(texto)
-    if not texto_limpio:
-        texto_limpio = "Hola"
-    tts = gTTS(text=texto_limpio, lang=lang, slow=False)
-    buf = io.BytesIO()
-    tts.write_to_fp(buf)
-    buf.seek(0)
-    return buf
-
-def audio_ingles_luego_espanol(texto_ingles, texto_espanol):
-    buf_en = texto_a_audio(texto_ingles, lang='en')
-    buf_es = texto_a_audio(texto_espanol, lang='es')
-    audio_en = AudioSegment.from_file(buf_en, format="mp3")
-    audio_es = AudioSegment.from_file(buf_es, format="mp3")
-    pausa = AudioSegment.silent(duration=800)
-    combinado = audio_en + pausa + audio_es
-    buf_final = io.BytesIO()
-    combinado.export(buf_final, format="mp3")
-    buf_final.seek(0)
-    return buf_final
-
-def transcribir_audio(audio_bytes, idioma="es-ES"):
-    r = sr.Recognizer()
-    with open("temp_grabacion.wav", "wb") as f:
-        f.write(audio_bytes.getvalue())
-    with sr.AudioFile("temp_grabacion.wav") as source:
-        audio = r.record(source)
+def hablar(texto, lang='es'):
     try:
-        return r.recognize_google(audio, language=idioma)
+        texto_limpio = limpiar_para_voz(texto)
+        if not texto_limpio:
+            return
+        tts = gTTS(text=texto_limpio[:4000], lang=lang, slow=False)
+        buf = io.BytesIO()
+        tts.write_to_fp(buf)
+        buf.seek(0)
+        b64 = base64.b64encode(buf.read()).decode()
+        st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64}">', unsafe_allow_html=True)
     except Exception as e:
-        return f"ERROR: {e}"
+        st.warning(f"No se pudo reproducir voz: {e}")
 
-def evaluar_pronunciacion(dicho, esperado):
-    dicho_limpio = dicho.lower().strip()
-    esperado_limpio = esperado.lower().strip()
-    similitud = difflib.SequenceMatcher(None, dicho_limpio, esperado_limpio).ratio()
-    puntaje = int(similitud * 100)
-    return puntaje, similitud
+# ---------- CONFIG ----------
+st.title("🎓 TUTOR IA - Tu Profesor Personal")
+st.markdown("**Hola Irvin, elige tu curso, tu nivel y empezamos tu clase extensa.**")
 
-def iniciar_clase_desde_voz(texto_voz):
-    t = texto_voz.lower()
-    if "proporciones" in t:
-        st.session_state.clase_actual = CLASES["Matematicas - Proporciones"]
-        st.session_state.titulo_clase = "Matematicas - Proporciones"
-        st.session_state.es_ingles_clase = False
-        st.session_state.paso = 0
-        return "Perfecto, vamos a aprender proporciones. Si dos lapiceros cuestan cuatro soles, cuatro lapiceros cuestan ocho soles. Iniciando tu clase."
-    if "fracciones" in t:
-        st.session_state.clase_actual = CLASES["Matematicas - Fracciones"]
-        st.session_state.titulo_clase = "Matematicas - Fracciones"
-        st.session_state.es_ingles_clase = False
-        st.session_state.paso = 0
-        return "Genial, vamos con fracciones. Un medio mas un medio es igual a uno entero. Iniciando tu clase."
-    if "ingles" in t or "english" in t or "verb to be" in t:
-        st.session_state.clase_actual = CLASES["Ingles Principiante - Verb to be"]
-        st.session_state.titulo_clase = "Ingles Principiante - Verb to be"
-        st.session_state.es_ingles_clase = True
-        st.session_state.paso = 0
-        return "Perfecto, vamos a practicar ingles. Repite conmigo: I am happy. Iniciando tu clase."
-    if "siguiente" in t:
-        if "clase_actual" in st.session_state:
-            st.session_state.paso = st.session_state.get("paso", 0) + 1
-        return "Perfecto, vamos a la siguiente frase."
-    if "gracias" in t or "chao" in t or "adios" in t:
-        return "De nada Irvin, fue un gusto ensenarte. Cuando quieras, dime Hola Tutor."
-    st.session_state.clase_actual = CLASES[nivel]
-    st.session_state.titulo_clase = nivel
-    st.session_state.es_ingles_clase = es_ingles
-    st.session_state.paso = 0
-    return f"Entendido, vamos a estudiar {texto_voz}. Vamos paso a paso. Iniciando tu clase."
+try:
+    API_KEY = st.secrets["GROQ_API_KEY"]
+except:
+    API_KEY = st.sidebar.text_input("🔑 Pega tu llave GROQ aquí:", type="password")
 
-st.subheader("🎤 Habla con tu Tutor - AHORA SI TE EVALUA")
-st.write("1. Elige abajo que quieres practicar, 2. Graba, 3. Al toque te dice tu nota.")
+if not API_KEY:
+    st.info("👆 Pega tu llave de Groq en la barra de la izquierda para activar el Tutor.")
+    st.stop()
 
-modo = st.radio("Que quieres que te evalue?", ["Quiero aprender un tema", "Quiero practicar pronunciacion en ingles"], horizontal=True)
+client = Groq(api_key=API_KEY)
 
-if modo == "Quiero practicar pronunciacion en ingles":
-    frase_a_practicar = st.selectbox("Frase a practicar", FRASES_PRONUNCIACION, key="frase_eval")
-    traduccion_frase = TRADUCCIONES.get(frase_a_practicar, frase_a_practicar)
-    st.info(f"Escucha primero y repite: {frase_a_practicar}")
-    st.write("🎧 Escucha: Primero en INGLÉS, luego en ESPAÑOL")
-    st.audio(audio_ingles_luego_espanol(frase_a_practicar, traduccion_frase), format="audio/mp3")
-    st.write("Ahora grabate diciendo esa frase:")
-    audio = st.audio_input("Aprieta aqui y di la frase en ingles", key="audio_pronunciacion")
-    if audio is not None:
-        st.success(f"✅ Audio SUBIDO! Se subio bien, Irvin. Tamaño: {len(audio.getvalue())} bytes")
-        st.audio(audio, format="audio/wav")
-        with st.spinner("Te estoy evaluando..."):
-            texto_escuchado = transcribir_audio(audio, idioma="en-US")
-        if texto_escuchado.startswith("ERROR"):
-            st.error("❌ No te escuche bien, Irvin. Habla mas cerquita y mas fuerte. Vuelve a grabar.")
-        else:
-            st.info(f"👂 Te escuche, dijiste: **{texto_escuchado}**")
-            puntaje, sim = evaluar_pronunciacion(texto_escuchado, frase_a_practicar)
-            st.progress(puntaje / 100)
-            st.write(f"**Tu nota: {puntaje} / 100**")
-            if puntaje >= 85:
-                st.success(f"🎉 ¡MUY BIEN IRVIN! ¡Perfecto! Tu pronunciacion esta excelente. Nota: {puntaje}")
-                st.balloons()
-                st.audio(audio_ingles_luego_espanol("Very good Irvin! Your pronunciation is perfect!", "Muy bien Irvin! Tu pronunciacion esta perfecta!"), format="audio/mp3")
-            elif puntaje >= 60:
-                st.warning(f"🙂 ¡CASI IRVIN! Te falto un poquito. Tu nota: {puntaje}. Escucha de nuevo y repite.")
-                st.audio(audio_ingles_luego_espanol(frase_a_practicar, traduccion_frase), format="audio/mp3")
-            else:
-                st.error(f"😅 No te entendi bien, Irvin. Tu nota: {puntaje}. Escucha y repite conmigo: {frase_a_practicar}")
-                st.audio(audio_ingles_luego_espanol(frase_a_practicar, traduccion_frase), format="audio/mp3")
-            if st.button("Intentar de nuevo la misma frase"):
-                st.rerun()
+# ---------- CURSOS COMPLETOS ----------
+CURSOS = [
+    "Matemáticas",
+    "Comunicación",
+    "Arte y Cultura",
+    "Inglés",
+    "Competencias Digitales para la Industria",
+    "Introducción a las Tecnologías",
+    "Física y Química",
+    "Programación",
+]
+
+NIVELES = ["Básico", "Intermedio", "Avanzado"]
+
+PROGRAMAS = [
+    "Python",
+    "JavaScript",
+    "Java",
+    "HTML + CSS",
+    "C++",
+    "SQL / Bases de Datos",
+    "Python para IA",
+]
+
+col1, col2 = st.columns(2)
+with col1:
+    curso = st.selectbox("📚 Elige tu curso:", CURSOS)
+with col2:
+    nivel = st.selectbox("📊 Elige tu nivel:", NIVELES)
+
+# Si es Programación, elegir programa
+programa_elegido = ""
+if curso == "Programación":
+    programa_elegido = st.selectbox("💻 ¿Qué programa quieres aprender?", PROGRAMAS)
+    st.success(f"Vas a aprender {programa_elegido} - Nivel {nivel}")
+    tema_default = "Variables" if programa_elegido == "Python" else ""
 else:
-    st.write("Ejemplo: Di: Quiero aprender proporciones O di: I am happy para que te evalue")
-    audio2 = st.audio_input("Aprieta aqui y di que quieres aprender", key="audio_tema")
-    if audio2 is not None:
-        st.success(f"✅ Audio SUBIDO! Se subio bien, Irvin. Tamaño: {len(audio2.getvalue())} bytes")
-        st.audio(audio2, format="audio/wav")
-        with st.spinner("Te estoy escuchando y evaluando..."):
-            texto_en = transcribir_audio(audio2, idioma="en-US")
-            es_frase_ingles = False
-            for f in FRASES_PRONUNCIACION:
-                if difflib.SequenceMatcher(None, texto_en.lower(), f.lower()).ratio() > 0.5:
-                    es_frase_ingles = True
-            if es_frase_ingles:
-                texto_escuchado = texto_en
-            else:
-                texto_escuchado = transcribir_audio(audio2, idioma="es-ES")
-        if texto_escuchado.startswith("ERROR"):
-            st.error("❌ No te escuche bien, Irvin. Vuelve a grabar mas cerquita.")
-        else:
-            st.success(f"👂 Te escuche, dijiste: **{texto_escuchado}**")
-            mejor_frase = ""
-            mejor_puntaje = 0
-            for f in FRASES_PRONUNCIACION:
-                p, s = evaluar_pronunciacion(texto_escuchado, f)
-                if p > mejor_puntaje:
-                    mejor_puntaje = p
-                    mejor_frase = f
-            if mejor_puntaje >= 60:
-                st.progress(mejor_puntaje / 100)
-                st.write(f"**Tu nota de pronunciacion: {mejor_puntaje} / 100**")
-                st.write(f"Frase que practicaste: {mejor_frase}")
-                traduccion_mejor = TRADUCCIONES.get(mejor_frase, mejor_frase)
-                if mejor_puntaje >= 85:
-                    st.success(f"🎉 ¡MUY BIEN IRVIN! ¡Perfecto! Nota: {mejor_puntaje}")
-                    st.balloons()
-                    st.audio(audio_ingles_luego_espanol("Very good Irvin! Your pronunciation is perfect!", "Muy bien Irvin! Tu pronunciacion esta perfecta!"), format="audio/mp3")
-                elif mejor_puntaje >= 60:
-                    st.warning(f"🙂 ¡CASI IRVIN! Nota: {mejor_puntaje}. Escucha y repite: {mejor_frase}")
-                    st.audio(audio_ingles_luego_espanol(mejor_frase, traduccion_mejor), format="audio/mp3")
-            else:
-                respuesta = iniciar_clase_desde_voz(texto_escuchado)
-                st.info(f"Tutor: {respuesta}")
-                st.audio(texto_a_audio(respuesta, lang='es'), format="audio/mp3")
+    tema_default = "Fracciones" if curso == "Matemáticas" else ""
 
-if st.button("Iniciar Clase"):
-    st.session_state.paso = 0
-    if tema_libre:
-        if es_curso_ingles(tema_libre):
-            st.session_state.clase_actual = [
-                (f"Hello Irvin, today we are going to learn about {tema_libre}.", f"Hola Irvin, hoy vamos a aprender sobre {tema_libre}."),
-                ("Let us go step by step, with easy examples.", "Vamos paso a paso, con ejemplos fáciles."),
-                ("Now, repeat with me and practice.", "Ahora, repite conmigo y practica."),
-            ]
-        else:
-            st.session_state.clase_actual = [
-                (f"Hola Irvin, hoy vamos a aprender sobre {tema_libre}.", f"Hola Irvin, hoy vamos a aprender sobre {tema_libre}."),
-                ("Vamos paso a paso, con ejemplos fáciles.", "Vamos paso a paso, con ejemplos fáciles."),
-                ("Ahora, practiquemos juntos.", "Ahora, practiquemos juntos."),
-            ]
-        st.session_state.titulo_clase = tema_libre
-    else:
-        st.session_state.clase_actual = CLASES[nivel]
-        st.session_state.titulo_clase = nivel
-    st.session_state.es_ingles_clase = es_ingles
+tema = st.text_input("✏️ ¿Qué tema quieres aprender hoy? Ej: Fracciones, Verb to be, Variables, Cultura Mochica, Mi primera página", value=tema_default)
 
-if "clase_actual" in st.session_state:
-    clase = st.session_state.clase_actual
-    paso = st.session_state.get("paso", 0)
-    es_ingles_clase = st.session_state.get("es_ingles_clase", False)
-    st.subheader(f"Clase: {st.session_state.get('titulo_clase','')}")
-    if len(clase) > 0:
-        st.progress(paso / len(clase))
-    if paso < len(clase):
-        ingles, espanol = clase[paso]
-        st.markdown(f"### Paso {paso+1} de {len(clase)}")
-        if es_ingles_clase:
-            st.markdown(f"English: {ingles}")
-            st.markdown(f"Español: {espanol}")
-            st.write("🎧 Escucha: Primero en INGLÉS, luego en ESPAÑOL")
-            st.audio(audio_ingles_luego_espanol(ingles, espanol), format="audio/mp3")
-        else:
-            st.markdown(f"Español: {espanol}")
-            st.write("Escuchar en español")
-            st.audio(texto_a_audio(espanol, lang='es'), format="audio/mp3")
-        st.info("Repite en voz alta, luego aprieta Siguiente")
-        if st.button("Siguiente frase"):
-            st.session_state.paso += 1
-            st.rerun()
+# ---------- BOTONES TUTOR ----------
+c1, c2, c3 = st.columns(3)
+with c1:
+    activar = st.button("🎤 Activar Tutor")
+with c2:
+    apagar = st.button("🔴 Apagar Tutor")
+with c3:
+    probar_voz = st.button("🔊 Probar voz")
+
+if probar_voz:
+    hablar("Hola Irvin, te escucho. Soy tu tutor. Vamos a aprender juntos, despacito y paso a paso.")
+
+if "tutor_activo" not in st.session_state:
+    st.session_state.tutor_activo = False
+if activar:
+    st.session_state.tutor_activo = True
+    hablar("Hola Irvin, te escucho. Di Hola Tutor para empezar.")
+if apagar:
+    st.session_state.tutor_activo = False
+
+st.markdown(f"Micrófono: {'🟢 Encendido - Di **Hola Tutor**' if st.session_state.tutor_activo else '🔴 Micrófono apagado'}")
+
+# ---------- GENERAR CLASE EXTENSA ----------
+if st.button("▶️ Iniciar Clase Extensa", type="primary"):
+    if not tema:
+        st.warning("Escribe primero el tema, Irvin.")
+        st.stop()
+    
+    es_ingles = (curso == "Inglés")
+    if es_ingles:
+        idioma_extra = "Si el curso es Inglés, explica primero en INGLÉS y luego en ESPAÑOL frase por frase, bilingüe."
     else:
-        st.success("Felicidades Irvin! Terminaste la clase. You did it!")
-        st.balloons()
-        if st.button("Repetir clase"):
-            st.session_state.paso = 0
-            st.rerun()
+        idioma_extra = "Todo en ESPAÑOL, nunca en inglés."
+
+    # Instrucción especial para Programación
+    if curso == "Programación":
+        extra_prog = f"""
+        Este es un curso de Programación, lenguaje: {programa_elegido}.
+        - En los ejemplos, muestra código real que sí funciona en {programa_elegido}, con comentarios línea por línea.
+        - En los ejercicios, pon ejercicios para COMPLETAR código, por ejemplo: completa la línea que falta, corrige el error, qué imprime este código.
+        - Explica cada línea de código como si Irvin nunca hubiera programado.
+        """
+    else:
+        extra_prog = ""
+
+    prompt = f"""
+    Eres un profesor paciente, amable, que explica paso a paso. No eres robot, eres el profesor de Irvin.
+    {idioma_extra}
+    {extra_prog}
+    Curso: {curso} - Programa: {programa_elegido} - Nivel: {nivel} - Tema: {tema}
+    
+    Genera una clase extensa en este formato EXACTO, sin asteriscos, usa solo texto plano:
+
+    PARTE 1: EXPLICACION
+    Explica el tema como si Irvin tuviera 15 años, despacito, paso a paso. Pregunta: ¿Hasta aquí me comprendes?
+
+    PARTE 2: EJEMPLOS (3 a 5 ejemplos)
+    Dame 3 a 5 ejemplos completos, del más fácil al más difícil.
+    Si es Matemáticas: Datos, Planteamiento, Solución paso a paso, Respuesta.
+    Si es Programación: Código completo, explicación línea por línea, qué resultado da.
+    Si es otro curso: Ejemplo, explicación, por qué es así.
+
+    PARTE 3: EJERCICIOS (10 ejercicios)
+    Crea 10 ejercicios para que Irvin responda. Mezcla: completar, calcular, elegir y problemas con texto.
+    Si es Programación: 5 ejercicios para completar código y 5 para corregir errores o decir qué imprime.
+    Formato:
+    Ejercicio 1: [pregunta]
+    Ejercicio 2: [pregunta]
+    ... hasta 10.
+    No des las respuestas aquí.
+
+    Al final, di: Ya Irvin, ahora responde los 10 ejercicios abajo, yo te los reviso uno por uno.
+    """
+    with st.spinner("Tu tutor está preparando tu clase extensa..."):
+        resp = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[{"role":"user","content":prompt}],
+            temperature=0.7,
+            max_tokens=4000
+        )
+        clase = resp.choices[0].message.content
+        st.session_state.clase = clase
+
+if "clase" in st.session_state:
+    st.markdown("---")
+    titulo_clase = f"📖 Clase: {curso}"
+    if programa_elegido:
+        titulo_clase += f" - {programa_elegido}"
+    titulo_clase += f" - {nivel} - {tema}"
+    st.subheader(titulo_clase)
+    st.write(st.session_state.clase)
+    if st.button("🗣️ Escuchar clase con voz"):
+        hablar(st.session_state.clase, lang='es')
+
+    # ---------- 10 EJERCICIOS ----------
+    st.markdown("---")
+    st.subheader("✏️ Ahora tú: 10 Ejercicios - Responde aquí")
+    st.info("Escribe tu respuesta en cada cajita. Si es Programación, escribe el código que falta. Al final aprieta REVISAR y el Tutor te dice cuáles están bien y te explica a detalle en qué te equivocaste.")
+
+    respuestas = []
+    for i in range(1, 11):
+        # Para programación, cajita más grande
+        if curso == "Programación":
+            r = st.text_area(f"Ejercicio {i} - Tu respuesta / tu código:", key=f"resp_{i}", height=70, placeholder="Escribe aquí tu código o tu respuesta...")
+        else:
+            r = st.text_input(f"Ejercicio {i} - Tu respuesta:", key=f"resp_{i}", placeholder="Escribe aquí tu respuesta o tu procedimiento...")
+        respuestas.append(r)
+    
+    st.session_state.respuestas_usuario = respuestas
+
+    if st.button("✅ Revisar mis 10 ejercicios", type="primary"):
+        texto_respuestas = ""
+        for idx, r in enumerate(respuestas, start=1):
+            texto_respuestas += f"Ejercicio {idx}: Respuesta del estudiante: {r if r else 'No respondió'} \n"
+
+        prompt_eval = f"""
+        Eres el profesor de Irvin, paciente, paso a paso, sin asteriscos.
+        Curso: {curso} - Programa: {programa_elegido} - Nivel: {nivel} - Tema: {tema}
+        Clase que diste: {st.session_state.clase}
+        Respuestas de Irvin:
+        {texto_respuestas}
+
+        Tu tarea:
+        1. Evalúa los 10 ejercicios uno por uno. Di si está BIEN o MAL.
+        2. Dale su nota: X de 10.
+        3. Para cada ejercicio MAL, explícale A DETALLE en qué se equivocó: qué dato usó mal, qué línea de código le faltó, qué paso hizo mal, y cómo se hace bien paso a paso. Si es programación, muestra el código corregido.
+        4. Para los que están BIEN, felicítalo.
+        5. Termina preguntando: ¿Quieres que te explique de nuevo con otro método el ejercicio donde más te equivocaste?
+        Habla como profesor, con voz de tutor, en español. Si es Inglés, bilingüe inglés y luego español.
+        No uses asteriscos.
+        """
+        with st.spinner("Tu tutor está revisando tus 10 ejercicios..."):
+            resp2 = client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[{"role":"user","content":prompt_eval}],
+                temperature=0.6,
+                max_tokens=4000
+            )
+            correccion = resp2.choices[0].message.content
+            st.session_state.correccion = correccion
+            st.markdown("---")
+            st.subheader("📊 Resultado de tu Tutor")
+            st.write(correccion)
+            if st.button("🗣️ Escuchar corrección con voz"):
+                hablar(correccion, lang='es')
+
+    if st.button("😕 No entendí, explícame con otro método"):
+        prompt_otro = f"Eres el profesor de Irvin. Irvin no entendió el tema {tema} de {curso} {programa_elegido} nivel {nivel}. Explícaselo de nuevo
