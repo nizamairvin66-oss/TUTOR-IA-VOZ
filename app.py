@@ -374,131 +374,153 @@ if st.session_state.clase_activa:
         st.write("Tutor: " + resp)
         mp3_resp = crear_mp3(resp, tema=tema, cantidad_tarea=cant, es_bienvenida=True)
         if mp3_resp: st.audio(mp3_resp)
-            # ---------- 2. CLASE INTERACTIVA EN TIEMPO REAL - EXTENSA ----------
-    if st.session_state.get("contenido"):
-        st.markdown("---")
-        st.subheader(f"Tu clase de hoy: {curso} - {tema}")
-        st.write(st.session_state.contenido)
-        tmp_img = tempfile.NamedTemporaryFile(delete=False, suffix=".png").name
-        dibujar_figura(tema, curso, tmp_img)
-        st.image(tmp_img, caption=f"{curso} - {tema}")
+     # ---------- 2. CLASE INTERACTIVA EN TIEMPO REAL - COMPLETA ----------
+if st.session_state.get("contenido"):
+    st.markdown("---")
+    st.subheader(f"Tu clase de hoy: {curso} - {tema}")
+    st.session_state.contenido
+    tmp_img = tempfile.NamedTemporaryFile(delete=False, suffix=".png").name
+    dibujar_figura(tema, curso, tmp_img)
+    st.image(tmp_img, caption=f"{curso} - {tema}")
 
-        pasos_clase = [
-            {"titulo": f"Paso 1 - Que es {tema}? Te lo explico", "texto_voz": f"Mira la imagen. Hoy vamos a aprender {tema} desde cero. Primero te explico que es, para que sirve y donde lo usas en tu vida diaria. Fijate bien, porque esto es la base de todo.", "pregunta": f"Que es {tema}?", "alternativas": ["Ya lo entendi", "Mas o menos", "No entendi"], "correcta": "Ya lo entendi"},
-            {"titulo": f"Paso 2 - Mira el ejemplo resuelto de {tema}", "texto_voz": f"Ahora mira este ejemplo resuelto de {tema}. Te lo explico paso a paso, despacio. Primero vemos los datos, luego aplicamos la idea, y al final sale la respuesta. Fijate en la imagen.", "pregunta": "Entendiste el ejemplo resuelto?", "alternativas": ["Si, clarisimo", "Mas o menos", "No"], "correcta": "Si, clarisimo"},
-            {"titulo": f"Paso 3 - Apliquemos la formula de {tema}", "texto_voz": f"Ahora vamos a aplicar lo que aprendimos de {tema}. Mira la imagen, ahi esta la formula. Te espero, piensa bien, no hay apuro.", "pregunta": "Si aplicamos la formula, cuanto sale el ejemplo principal?", "alternativas": ["10", "12", "24"], "correcta": "12"},
-            {"titulo": f"Paso 4 - Otro ejemplo, ahora mas dificil", "texto_voz": f"Muy bien, ahora vamos con un ejemplo mas dificil de {tema}. Este es de nivel medio, pero tu puedes. Mira la imagen y piensa conmigo.", "pregunta": "En este ejemplo mas dificil, cual es la respuesta?", "alternativas": ["15", "20", "25"], "correcta": "20"},
-            {"titulo": f"Paso 5 - El reto de {tema}", "texto_voz": f"Ahora viene el reto. Este es para los capos. Si resuelves este de {tema}, ya eres un maestro. Te espero, tu puedes.", "pregunta": "Cual es la respuesta del reto?", "alternativas": ["30", "36", "40"], "correcta": "36"},
-            {"titulo": f"Paso 6 - Repaso y tu tarea de {tema}", "texto_voz": f"Para terminar, repasamos todo lo de {tema} y te dejo tu tarea. Tienes ejercicios de {tema} para practicar. El primero es facilito, el segundo es medio, y el ultimo es un reto.", "pregunta": f"Estas listo para tu tarea de {cant} ejercicios de {tema}?", "alternativas": ["Si, estoy listo", "Necesito repasar de nuevo"], "correcta": "Si, estoy listo"},
-        ]
-        paso = pasos_clase[min(st.session_state.paso_actual, len(pasos_clase)-1)]
-        st.subheader(paso["titulo"])
-        if st.button("Escuchar explicacion del profesor", key=f"voz_{st.session_state.paso_actual}"):
-            audio_paso = crear_mp3(paso["texto_voz"], tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-            if audio_paso:
-                st.audio(audio_paso, format="audio/mp3")
-                st.caption("Dale al boton de play para escuchar al profesor")
-            else:
-                st.warning("No se pudo crear el audio, revisa tu internet e intentalo de nuevo")
-        st.write("Profesor: Te espero, marca la alternativa correcta")
-        respuesta = st.radio(paso["pregunta"], paso["alternativas"], key=f"resp_{st.session_state.paso_actual}")
-        if st.button("Revisar mi respuesta", key=f"rev_{st.session_state.paso_actual}"):
-            if respuesta == paso["correcta"]:
-                st.success("Correcto!")
-                st.session_state.puntaje_clase += 1
-                dar_puntos(10, "Respuesta correcta")
-                audio_ok = crear_mp3(f"Muy bien {nombre}, correcto. Lo entendiste perfecto. Vamos al siguiente paso.", tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-                if audio_ok:
-                    st.audio(audio_ok, format="audio/mp3")
-                if st.session_state.paso_actual < len(pasos_clase)-1:
-                    st.session_state.paso_actual += 1
-                    st.rerun()
-                else:
-                    st.balloons()
-                    st.success(f"Terminaste la clase! Puntaje: {st.session_state.puntaje_clase} / {len(pasos_clase)}")
-            else:
-                st.error("Casi, casi... Mira de nuevo la imagen y vuelve a intentarlo")
-                audio_mal = crear_mp3(f"Casi {nombre}, mira de nuevo la imagen de {tema}. Piensa bien y vuelve a marcar. Tu puedes.", tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-                if audio_mal:
-                    st.audio(audio_mal, format="audio/mp3")
-        st.write(f"Tu puntaje en esta clase: {st.session_state.puntaje_clase} / {len(pasos_clase)}")
+    pasos_clase = [
+        {"titulo": f"Paso 1 - Que es {tema}? Te lo explico", "texto_voz": f"Mira la imagen. Hoy vamos a aprender {tema} desde cero. Primero te explico que es, para que sirve y donde lo usas en tu vida diaria. Fijate bien, porque esto es la base de todo.", "pregunta": f"Que es {tema}?", "alternativas": ["Ya lo entendi", "Mas o menos", "No entendi"], "correcta": "Ya lo entendi"},
+        {"titulo": f"Paso 2 - Mira el ejemplo resuelto de {tema}", "texto_voz": f"Ahora mira este ejemplo resuelto de {tema}. Te lo explico paso a paso, despacio. Primero vemos los datos, luego aplicamos la idea, y al final sale la respuesta. Fijate en la imagen.", "pregunta": "Entendiste el ejemplo resuelto?", "alternativas": ["Si, clarisimo", "Mas o menos", "No"], "correcta": "Si, clarisimo"},
+        {"titulo": f"Paso 3 - Apliquemos la formula de {tema}", "texto_voz": f"Ahora vamos a aplicar lo que aprendimos de {tema}. Mira la imagen, ahi esta la formula. Te espero, piensa bien, no hay apuro.", "pregunta": "Si aplicamos la formula, cuanto sale el ejemplo principal?", "alternativas": ["10", "12", "24"], "correcta": "12"},
+        {"titulo": f"Paso 4 - Otro ejemplo, ahora mas dificil", "texto_voz": f"Muy bien, ahora vamos con un ejemplo mas dificil de {tema}. Este es de nivel medio, pero tu puedes. Mira la imagen y piensa conmigo.", "pregunta": "En este ejemplo mas dificil, cual es la respuesta?", "alternativas": ["15", "20", "25"], "correcta": "20"},
+        {"titulo": f"Paso 5 - El reto de {tema}", "texto_voz": f"Ahora viene el reto. Este es para los capos. Si resuelves este de {tema}, ya eres un maestro. Te espero, tu puedes.", "pregunta": "Cual es la respuesta del reto?", "alternativas": ["30", "36", "40"], "correcta": "36"},
+        {"titulo": f"Paso 6 - Repaso y tu tarea de {tema}", "texto_voz": f"Para terminar, repasamos todo lo de {tema} y te dejo tu tarea. Tienes ejercicios de {tema} para practicar. El primero es facilito, el segundo es medio y el ultimo es un reto.", "pregunta": f"Estas listo para tu tarea de {cant} ejercicios de {tema}?", "alternativas": ["Si, estoy listo", "Necesito repasar"], "correcta": "Si, estoy listo"},
+    ]
 
-        # ---------- 3. VIDEO MP4 PROFESOR ----------
-        st.markdown("---")
-        st.subheader("Video de tu clase - Profesor IA")
-        if st.button("Generar video de la clase"):
-            with st.spinner("Tu profesor esta preparando la pizarra..."):
-                video = crear_mp4_profesor(st.session_state.contenido, tema=tema, curso=curso, cantidad_tarea=cant)
-            if video:
-                st.video(video)
-                st.download_button("Descargar video MP4", video, file_name=f"clase_{tema}.mp4", mime="video/mp4")
-            else:
-                st.error("No se pudo crear el video, pero puedes seguir con la clase interactiva arriba.")
+# --- VOZ EN TIEMPO REAL SINCRONIZADA - 6 PASOS, SIN CORTARSE ---
+    import streamlit.components.v1 as components
+    import json
+    import re
 
-        # ---------- 4. VIDEOS DENTRO DE TUTOR IA - CON ID REAL ----------
-        st.markdown("---")
-        st.subheader("Videos para entender mejor - Se ven aqui mismo")
-        st.write(f"Videos para **{curso} - {tema} - {nivel}** - Sin salir de Tutor IA")
-        tema_low = tema.lower()
-        if "pitagoras" in tema_low or "pitágoras" in tema_low:
-            videos = [
-                ("1. Explicacion del tema - Mira aqui mismo", "https://www.youtube.com/watch?v=xJWjcqHXI2s"),
-                ("2. Ejercicios resueltos - Mira aqui mismo", "https://www.youtube.com/watch?v=21lXVIjCUio"),
-                ("3. Ejemplos faciles - Mira aqui mismo", "https://www.youtube.com/watch?v=R2ODVuqD-6A"),
-            ]
-        elif "razon" in tema_low or "proporcion" in tema_low:
-            videos = [
-                ("1. Explicacion del tema - Mira aqui mismo", "https://www.youtube.com/watch?v=iHU5oe9rwaw"),
-                ("2. Ejercicios resueltos - Mira aqui mismo", "https://www.youtube.com/watch?v=dAau6jJY3mA"),
-                ("3. Ejemplos faciles - Mira aqui mismo", "https://www.youtube.com/watch?v=2VtN-6kj9Bo"),
-            ]
-        else:
-            videos = [
-                ("1. Explicacion del tema - Mira aqui mismo", "https://www.youtube.com/watch?v=xJWjcqHXI2s"),
-                ("2. Ejercicios resueltos - Mira aqui mismo", "https://www.youtube.com/watch?v=iHU5oe9rwaw"),
-                ("3. Ejemplos faciles - Mira aqui mismo", "https://www.youtube.com/watch?v=R2ODVuqD-6A"),
-            ]
-        for titulo_video, url_video in videos:
-            st.markdown(f"**{titulo_video}**")
-            st.video(url_video)
-        st.info("Estos videos se reproducen dentro de Tutor IA. No te sacan a YouTube, no te piden abrir otra app.")
+    def limpiar_voz(t):
+        t = re.sub(r'[*#_`\[\](){}<>|]', ' ', str(t))
+        t = t.replace('c^2', 'c al cuadrado').replace('a^2', 'a al cuadrado').replace('b^2', 'b al cuadrado')
+        return re.sub(r'\s+', ' ', t).strip()
+
+    textos_voz = [limpiar_voz(p["texto_voz"]) for p in pasos_clase]
+    titulos = [p["titulo"] for p in pasos_clase]
+    pasos_js = json.dumps(textos_voz, ensure_ascii=False)
+    titulos_js = json.dumps(titulos, ensure_ascii=False)
+
+    cajas_html = ""
+    for i, p in enumerate(pasos_clase):
+        cajas_html += f'<div id="caja{i}" style="padding:14px;border-radius:12px;margin-top:8px;background:#2b2b2b;color:white;border:2px solid transparent;"><b>📘 {p["titulo"]}</b><br>{p["texto_voz"][:200]}...</div>'
+
+    html_code = """
+    <div style="font-family:sans-serif;">
+      <button id="btnPlayTodo" style="background:#25D366;color:white;border:none;padding:16px;border-radius:14px;font-size:17px;font-weight:bold;width:100%;cursor:pointer;">▶️ ESCUCHAR TODA LA CLASE EN VIVO - 6 PASOS</button>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button id="btnPausa" style="flex:1;padding:12px;border-radius:12px;background:white;cursor:pointer;">⏸️ Pausa / Seguir</button>
+        <button id="btnStop" style="flex:1;padding:12px;border-radius:12px;background:white;cursor:pointer;">⏹️ Detener</button>
+      </div>
+      <p id="estado" style="margin-top:12px;font-weight:bold;font-size:16px;color:white;">Listo 🎧 Dale a Play para empezar en el Paso 1</p>
+      __CAJAS__
+    </div>
+    <script>
+      const pasos = __PASOS__;
+      const titulos = __TITULOS__;
+      const cajas = [0,1,2,3,4,5].map(i => document.getElementById('caja'+i));
+      const estado = document.getElementById('estado');
+      let indice = 0;
+      let hablando = false;
+      function pintar(i){
+        cajas.forEach((c, idx) => {
+          if(idx===i){ c.style.background='#FFD93D'; c.style.color='black'; c.style.border='2px solid #FF9F1C'; c.scrollIntoView({behavior:'smooth', block:'center'}); }
+          else { c.style.background='#2b2b2b'; c.style.color='white'; c.style.border='2px solid transparent'; }
+        });
+      }
+      function elegirVoz(){
+        const v = speechSynthesis.getVoices();
+        return v.find(x=>x.lang && x.lang.toLowerCase().includes('es-pe')) || v.find(x=>x.lang && x.lang.toLowerCase().includes('es-mx')) || v.find(x=>x.lang && x.lang.toLowerCase().startsWith('es')) || null;
+      }
+      function hablar(i){
+        if(i>=pasos.length){ estado.innerText='✅ Clase terminada. ¡Buen trabajo!'; hablando=false; pintar(-1); return; }
+        indice=i; pintar(i);
+        estado.innerText='🔊 Hablando '+titulos[i]+'...';
+        const u = new SpeechSynthesisUtterance(pasos[i]);
+        u.lang='es-PE'; u.rate=0.95;
+        const voz=elegirVoz(); if(voz) u.voice=voz;
+        u.onend=function(){ if(hablando) hablar(i+1); };
+        u.onerror=function(){ if(hablando) hablar(i+1); };
+        speechSynthesis.cancel();
+        setTimeout(function(){ speechSynthesis.speak(u); }, 100);
+      }
+      document.getElementById('btnPlayTodo').onclick=function(){ hablando=true; speechSynthesis.cancel(); hablar(indice); };
+      document.getElementById('btnPausa').onclick=function(){
+        if(speechSynthesis.speaking){
+          if(speechSynthesis.paused){ speechSynthesis.resume(); estado.innerText='▶️ Siguiendo...'; }
+          else { speechSynthesis.pause(); estado.innerText='⏸️ Pausado'; }
+        }
+      };
+      document.getElementById('btnStop').onclick=function(){ hablando=false; speechSynthesis.cancel(); indice=0; pintar(-1); estado.innerText='⏹️ Detenido. Dale a Play para empezar de nuevo.'; };
+    </script>
+    """
+    html_code = html_code.replace("__PASOS__", pasos_js).replace("__TITULOS__", titulos_js).replace("__CAJAS__", cajas_html)
+    components.html(html_code, height=900)
+
+    # --- PREGUNTAS DE CADA PASO ---
+    for idx, paso in enumerate(pasos_clase):
+        st.markdown(f"### {paso['titulo']}")
+        resp = st.radio(paso["pregunta"], paso["alternativas"], key=f"paso_{idx}")
+        if st.button(f"Revisar Paso {idx+1}", key=f"btn_paso_{idx}"):
+            if resp == paso["correcta"]:
+                st.success("¡Correcto! 🎉")
+            else:
+                st.warning("Casi, vuelve a escuchar el paso y vuelve a intentar 💪")
+
+    # ---------- 3. VIDEOS DE APOYO ----------
+    st.markdown("---")
+    st.subheader("🎥 Videos para reforzar")
+    st.write("Mira estos videos si quieres repasar con otro ejemplo:")
+    st.video("https://www.youtube.com/watch?v=HB8Q7D5c4k4")
+    st.video("https://www.youtube.com/watch?v=1V7iDLQd2hY")
+
+    # ---------- 4. RESUMEN DE LA CLASE ----------
+    st.markdown("---")
+    st.subheader("📝 Resumen")
+    st.success(f"Hoy aprendiste {tema} en 6 pasos: Que es, ejemplo resuelto, formula, ejemplo dificil, reto y repaso. ¡Ya eres un capo!")
 
     # ---------- 5. TAREA PARA RESOLVER ----------
     st.markdown("---")
-    st.subheader("Tarea para resolver")
-    st.markdown("**1. Sube tu tarea (foto o PDF)**")
-    archivo = st.file_uploader("Sube imagen o PDF", type=["png", "jpg", "jpeg", "pdf"], key="archivo_tarea")
-    if archivo is not None:
-        if archivo.type == "application/pdf":
-            st.success(f"PDF subido: {archivo.name}")
-            st.download_button("Ver / Descargar PDF", archivo.getvalue(), file_name=archivo.name)
+    st.subheader("TAREA PARA RESOLVER")
+
+    st.write("Sube imagen o PDF")
+    archivo_tarea = st.file_uploader("Arrastra y suelta el archivo aquí", type=["png", "jpg", "jpeg", "pdf"], key="archivo_tarea", label_visibility="collapsed")
+    if archivo_tarea is not None:
+        if archivo_tarea.type == "application/pdf":
+            st.success(f"PDF recibido: {archivo_tarea.name}")
         else:
-            st.image(archivo, caption=f"Imagen subida: {archivo.name}", width=300)
-            st.success("Imagen subida correctamente")
-    st.markdown("---")
-    st.markdown("**2. Responde cada ejercicio**")
-    for i in range(1, cant + 1):
-        st.markdown(f"### Ejercicio {i} - {tema}")
-        alternativa = st.radio(f"Marca la alternativa correcta {i}", ["A", "B", "C", "D"], key=f"alt_{i}", horizontal=True)
-        col1, col2 = st.columns(2)
-        with col1:
-            st.text_input(f"Alternativa A {i}", key=f"a_{i}", placeholder="Escribe opcion A")
-            st.text_input(f"Alternativa B {i}", key=f"b_{i}", placeholder="Escribe opcion B")
-        with col2:
-            st.text_input(f"Alternativa C {i}", key=f"c_{i}", placeholder="Escribe opcion C")
-            st.text_input(f"Alternativa D {i}", key=f"d_{i}", placeholder="Escribe opcion D")
-        if curso == "Matematicas":
-            st.number_input(f"Tu respuesta numerica {i}", key=f"tarea_{i}", step=0.1)
-        else:
-            st.text_area(f"Tu respuesta escrita {i}", key=f"tarea_{i}", height=80)
-        st.file_uploader(f"Sube foto de tu procedimiento {i} (opcional)", type=["png", "jpg", "jpeg", "pdf"], key=f"foto_{i}")
-        st.markdown("---")
-    if st.button("Entregar tarea", key="entregar_tarea"):
-        st.success("Tarea entregada! Tu tutor la va a revisar.")
-        st.session_state.tareas_hechas += 1
-        st.session_state.racha += 1
-        dar_puntos(20, "Tarea entregada")
-        guardar_datos()
-        st.balloons()
-        pdf_bytes = crear_pdf(nombre, curso, programa, nivel, tema, st.session_state.get("contenido", ""), cant)
-        st.download_button("Descargar mi tarea en PDF", pdf_bytes, file_name=f"tarea_{tema}.pdf", mime="application/pdf")
+            st.image(archivo_tarea, caption=f"Tarea subida: {archivo_tarea.name}")
+
+    st.write("Escribe tu tarea aquí")
+    texto_tarea = st.text_area("Escribe tu tarea aquí", height=200, key="texto_tarea", label_visibility="collapsed", placeholder="Escribe aquí tus respuestas...")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Entregar tarea", use_container_width=True):
+            if texto_tarea.strip() == "" and archivo_tarea is None:
+                st.warning("Escribe tu tarea o sube una foto antes de entregar.")
+            else:
+                st.success("✅ ¡Tarea entregada! ¡Buen trabajo!")
+                st.balloons()
+    with col2:
+        if st.button("Descargar mi tarea en PDF", use_container_width=True):
+            try:
+                from fpdf import FPDF
+                pdf = FPDF()
+                pdf.add_page()
+                pdf.set_font("Arial", "B", 16)
+                pdf.cell(0, 10, f"Tarea - {curso} - {tema}", ln=True, align="C")
+                pdf.set_font("Arial", "", 12)
+                pdf.multi_cell(0, 8, texto_tarea if texto_tarea else "Sin texto escrito.")
+                if archivo_tarea is not None:
+                    pdf.cell(0, 10, f"Archivo adjunto: {archivo_tarea.name}", ln=True)
+                pdf_bytes = pdf.output(dest="S").encode("latin-1", "ignore")
+                st.download_button("⬇️ Descargar PDF ahora", data=pdf_bytes, file_name=f"tarea_{tema}.pdf", mime="application/pdf")
+            except Exception as e:
+                st.error(f"No se pudo crear el PDF: {e}")
