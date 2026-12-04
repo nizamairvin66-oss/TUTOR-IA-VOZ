@@ -281,10 +281,8 @@ if st.button("Iniciar Clase"):
     st.session_state.ultimo_tema = tema
     guardar_datos()
     st.success("Clase iniciada")
-    saludo = f"Hola {nombre}, hoy vamos a aprender {tema}. Te explico: " + cont[:500]
-    mp3_saludo = crear_mp3(saludo, tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-    if mp3_saludo: st.audio(mp3_saludo, autoplay=True)
-
+    
+    
 if st.session_state.clase_activa:
     # ---------- 1. HOLA TUTOR - MP3 SOLO BIENVENIDA ----------
     st.subheader("Habla con tu Tutor - Di: Hola Tutor")
@@ -294,17 +292,12 @@ if st.session_state.clase_activa:
         with open("voz.wav", "wb") as f: f.write(audio.getbuffer())
         texto = voz_a_texto(API_KEY, "voz.wav")
         st.write("Dijiste: " + texto)
-        if "hola tutor" in texto.lower():
-            st.success("Te escuche! Hola!")
-            bienvenida = crear_bienvenida_mp3(nombre)
-            if bienvenida: st.audio(bienvenida, format="audio/mp3", autoplay=True)
+        
     texto_escrito = st.text_input("O escribelo aqui")
     if texto_escrito: texto = texto_escrito
     if texto and "hola tutor" not in texto.lower():
         resp = responder_tutor(API_KEY, texto, st.session_state.get("contenido", ""))
-        st.write("Tutor: " + resp)
-        mp3_resp = crear_mp3(resp, tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-        if mp3_resp: st.audio(mp3_resp)
+        
      # ---------- 2. CLASE INTERACTIVA EN TIEMPO REAL - COMPLETA ----------
 if st.session_state.get("contenido"):
     st.markdown("---")
