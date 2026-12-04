@@ -5,3 +5,4 @@ edge-tts
 groq
 fpdf2
 PyPDF2
+Pillow
