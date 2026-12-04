@@ -255,3 +255,35 @@ programa = st.selectbox("Elige tu programa", ["SENATI", "SENA", "CETPRO", "Otro"
 nivel = st.selectbox("Elige tu nivel", ["Basico", "Intermedio", "Avanzado"])
 tema = st.text_input("Que tema quieres aprender hoy?", "Fracciones")
 cant = st.slider("Cuantos ejercicios?", 3, 10, 5)
+if "clase_activa" not in st.session_state:
+    st.session_state.clase_activa = False
+
+if st.button("Iniciar Clase"):
+    st.session_state.clase_activa = True
+    st.session_state.chat = []
+    cont = generar_contenido(API_KEY, curso, nivel, tema, cant)
+    st.session_state.contenido = cont
+    st.success("Clase iniciada")
+
+if st.session_state.clase_activa:
+    st.subheader("Habla con tu tutor")
+    st.write("Pulsa el microfono, di Hola Tutor y suelta")
+    audio = st.audio_input("Graba tu voz")
+    texto = ""
+    if audio is not None:
+        with open("voz.wav", "wb") as f:
+            f.write(audio.getbuffer())
+        texto = voz_a_texto(API_KEY, "voz.wav")
+        st.write("Dijiste: " + texto)
+    texto_escrito = st.text_input("O escribelo aqui")
+    if texto_escrito:
+        texto = texto_escrito
+    if texto:
+        resp = responder_tutor(API_KEY, texto, st.session_state.get("contenido", ""))
+        st.write("Tutor: " + resp)
+        au = texto_a_audio(API_KEY, resp)
+        if au:
+            st.audio(au)
+    if st.session_state.get("contenido"):
+        st.subheader("Tu clase de hoy")
+        st.write(st.session_state.contenido)
