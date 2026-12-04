@@ -1,6 +1,6 @@
 streamlit
 groq
-gtts
 fpdf2
 PyPDF2
 Pillow
+edge-tts
