@@ -34,12 +34,15 @@ def responder_tutor(API_KEY, texto, contenido):
         head = {"Authorization": "Bearer " + API_KEY}
         head["Content-Type"] = "application/json"
         msg = "Eres tutor amable. Clase: " + contenido + ". Alumno dice: " + texto + ". Responde corto y claro."
-        data = {"model": "llama-3.1-8b-instant"}
+        data = {"model": "openai/gpt-oss-20b"}
         data["messages"] = [{"role": "user", "content": msg}]
-        r = requests.post(url, headers=head, json=data, timeout=30)
-        return r.json()["choices"][0]["message"]["content"]
+        r = requests.post(url, headers=head, json=data, timeout=60)
+        d = r.json()
+        if "choices" not in d:
+            return "Error Groq: " + str(d)
+        return d["choices"][0]["message"]["content"]
     except Exception as e:
-        return "No te escuche bien, repite por favor"
+        return "Error tutor: " + str(e)
 
 def voz_a_texto(API_KEY, archivo):
     try:
