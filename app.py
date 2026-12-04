@@ -336,7 +336,7 @@ if st.session_state.clase_activa:
         st.write("Tutor: " + resp)
         mp3_resp = crear_mp3(resp, tema=tema, cantidad_tarea=cant, es_bienvenida=True)
         if mp3_resp: st.audio(mp3_resp)
-        # ---------- 2. CLASE INTERACTIVA EN TIEMPO REAL - EXTENSA ----------
+            # ---------- 2. CLASE INTERACTIVA EN TIEMPO REAL - EXTENSA ----------
     if st.session_state.get("contenido"):
         st.markdown("---")
         st.subheader(f"Tu clase de hoy: {curso} - {tema}")
@@ -357,7 +357,11 @@ if st.session_state.clase_activa:
         st.subheader(paso["titulo"])
         if st.button("Escuchar explicacion del profesor", key=f"voz_{st.session_state.paso_actual}"):
             audio_paso = crear_mp3(paso["texto_voz"], tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-            if audio_paso: st.audio(audio_paso, format="audio/mp3", autoplay=True)
+            if audio_paso:
+                st.audio(audio_paso, format="audio/mp3")
+                st.caption("Dale al boton de play para escuchar al profesor")
+            else:
+                st.warning("No se pudo crear el audio, revisa tu internet e intentalo de nuevo")
         st.write("Profesor: Te espero, marca la alternativa correcta")
         respuesta = st.radio(paso["pregunta"], paso["alternativas"], key=f"resp_{st.session_state.paso_actual}")
         if st.button("Revisar mi respuesta", key=f"rev_{st.session_state.paso_actual}"):
@@ -366,7 +370,8 @@ if st.session_state.clase_activa:
                 st.session_state.puntaje_clase += 1
                 dar_puntos(10, "Respuesta correcta")
                 audio_ok = crear_mp3(f"Muy bien {nombre}, correcto. Lo entendiste perfecto. Vamos al siguiente paso.", tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-                if audio_ok: st.audio(audio_ok, format="audio/mp3", autoplay=True)
+                if audio_ok:
+                    st.audio(audio_ok, format="audio/mp3")
                 if st.session_state.paso_actual < len(pasos_clase)-1:
                     st.session_state.paso_actual += 1
                     st.rerun()
@@ -376,7 +381,8 @@ if st.session_state.clase_activa:
             else:
                 st.error("Casi, casi... Mira de nuevo la imagen y vuelve a intentarlo")
                 audio_mal = crear_mp3(f"Casi {nombre}, mira de nuevo la imagen de {tema}. Piensa bien y vuelve a marcar. Tu puedes.", tema=tema, cantidad_tarea=cant, es_bienvenida=True)
-                if audio_mal: st.audio(audio_mal, format="audio/mp3", autoplay=True)
+                if audio_mal:
+                    st.audio(audio_mal, format="audio/mp3")
         st.write(f"Tu puntaje en esta clase: {st.session_state.puntaje_clase} / {len(pasos_clase)}")
 
         # ---------- 3. VIDEO MP4 PROFESOR ----------
@@ -391,52 +397,32 @@ if st.session_state.clase_activa:
             else:
                 st.error("No se pudo crear el video, pero puedes seguir con la clase interactiva arriba.")
 
-        # ---------- 4. VIDEOS DENTRO DE TUTOR IA - SIN SALIR A YOUTUBE ----------
+        # ---------- 4. VIDEOS DENTRO DE TUTOR IA - CON ID REAL ----------
         st.markdown("---")
         st.subheader("Videos para entender mejor - Se ven aqui mismo")
         st.write(f"Videos para **{curso} - {tema} - {nivel}** - Sin salir de Tutor IA")
-        q1 = f"{curso} {tema} explicacion facil {nivel}"
-        q2 = f"{curso} {tema} ejercicios resueltos paso a paso"
-        q3 = f"{curso} {tema} ejemplos faciles"
-
-        st.markdown("**1. Explicacion del tema - Mira aqui mismo**")
-        components.html(
-            f"""
-            <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:12px;">
-            <iframe src="https://www.youtube-nocookie.com/embed?listType=search&list={q1.replace(' ', '+')}"
-            style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen></iframe>
-            </div>
-            """,
-            height=315,
-        )
-
-        st.markdown("**2. Ejercicios resueltos - Mira aqui mismo**")
-        components.html(
-            f"""
-            <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:12px;">
-            <iframe src="https://www.youtube-nocookie.com/embed?listType=search&list={q2.replace(' ', '+')}"
-            style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen></iframe>
-            </div>
-            """,
-            height=315,
-        )
-
-        st.markdown("**3. Ejemplos faciles - Mira aqui mismo**")
-        components.html(
-            f"""
-            <div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:12px;">
-            <iframe src="https://www.youtube-nocookie.com/embed?listType=search&list={q3.replace(' ', '+')}"
-            style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen></iframe>
-            </div>
-            """,
-            height=315,
-        )
+        tema_low = tema.lower()
+        if "pitagoras" in tema_low or "pitágoras" in tema_low:
+            videos = [
+                ("1. Explicacion del tema - Mira aqui mismo", "https://www.youtube.com/watch?v=xJWjcqHXI2s"),
+                ("2. Ejercicios resueltos - Mira aqui mismo", "https://www.youtube.com/watch?v=21lXVIjCUio"),
+                ("3. Ejemplos faciles - Mira aqui mismo", "https://www.youtube.com/watch?v=R2ODVuqD-6A"),
+            ]
+        elif "razon" in tema_low or "proporcion" in tema_low:
+            videos = [
+                ("1. Explicacion del tema - Mira aqui mismo", "https://www.youtube.com/watch?v=iHU5oe9rwaw"),
+                ("2. Ejercicios resueltos - Mira aqui mismo", "https://www.youtube.com/watch?v=dAau6jJY3mA"),
+                ("3. Ejemplos faciles - Mira aqui mismo", "https://www.youtube.com/watch?v=2VtN-6kj9Bo"),
+            ]
+        else:
+            videos = [
+                ("1. Explicacion del tema - Mira aqui mismo", "https://www.youtube.com/watch?v=xJWjcqHXI2s"),
+                ("2. Ejercicios resueltos - Mira aqui mismo", "https://www.youtube.com/watch?v=iHU5oe9rwaw"),
+                ("3. Ejemplos faciles - Mira aqui mismo", "https://www.youtube.com/watch?v=R2ODVuqD-6A"),
+            ]
+        for titulo_video, url_video in videos:
+            st.markdown(f"**{titulo_video}**")
+            st.video(url_video)
         st.info("Estos videos se reproducen dentro de Tutor IA. No te sacan a YouTube, no te piden abrir otra app.")
 
     # ---------- 5. TAREA PARA RESOLVER ----------
