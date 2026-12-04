@@ -1,6 +1,3 @@
 streamlit
-groq
-fpdf2
-PyPDF2
-Pillow
-edge-tts
+requests
+gtts
