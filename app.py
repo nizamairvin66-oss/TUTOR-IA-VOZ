@@ -273,6 +273,7 @@ if "puntaje_clase" not in st.session_state: st.session_state.puntaje_clase = 0
 
 if st.button("Iniciar Clase"):
     st.session_state.clase_activa = True
+    st.session_state.clase_iniciada = True
     st.session_state.paso_actual = 0
     st.session_state.puntaje_clase = 0
     cont = generar_contenido(API_KEY, curso, nivel, tema, cant)
