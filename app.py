@@ -454,7 +454,8 @@ st.link_button(f"Ver mas videos: {q1}", f"https://www.youtube.com/results?search
 st.markdown("**2.Ejercicios resueltos/Ejemplos**")
 b2 = urllib.parse.quote_plus(q2) 
 components.iframe(f"https://www.youtube.com/embed?listType=search&list={b2}", height=315) 
-st.link_button(f"Ver mas videos;{q2}", f"https://www.youtube.com/results?search_query={b2}") st.markdown("**3.Mas ejemplos / Resumen**")
+st.link_button(f"Ver mas videos;{q2}", f"https://www.youtube.com/results?search_query={b2}")
+st.markdown("**3.Mas ejemplos / Resumen**")
 b3 = urllib.parse.quote_plus(q3) components.iframe(f"https://www.youtube.com/embed?listType=search&list={b3}", height=315)
 st.link_button(f"Ver mas videos: {q3}", f"https://www.youtube.com/results?search_query={b3}")
 # --- TAREA PARA RESOLVER ---
