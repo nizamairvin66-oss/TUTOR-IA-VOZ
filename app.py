@@ -329,11 +329,11 @@ if st.session_state.get("clase_iniciada"):
     if st.button(f"▶️ Escuchar Paso {st.session_state.paso_voz+1}", key="btn_escuchar_paso"):
            from gtts import gTTS
            import io
-    tts = gTTS(text=paso_actual["texto_voz"], lang="es")
+           tts = gTTS(text=paso_actual["texto_voz"], lang="es")
            mp3 = io.BytesIO()
            tts.write_to_fp(mp3)
            mp3.seek(0)
-    st.audio(mp3, format="audio/mp3", autoplay=True)
+           st.audio(mp3, format="audio/mp3", autoplay=True)
 
         if st.button("➡️ Continuar al siguiente paso", key="btn_continuar_paso"):
             st.session_state.paso_voz += 1
