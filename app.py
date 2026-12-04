@@ -444,7 +444,6 @@ if st.session_state.clase_activa:
 
     import streamlit.components.v1 as components
     import urllib.parse
-
         
 
 st.markdown("**1.Explicación del tema**")
