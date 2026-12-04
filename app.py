@@ -59,6 +59,15 @@ def texto_a_audio(API_KEY, texto):
     try:
         from gtts import gTTS
         import io
+        import re
+        # Limpia todo lo que no se debe leer
+        texto = re.sub(r'\*\*', '', texto)
+        texto = re.sub(r'\*', '', texto)
+        texto = re.sub(r'#', '', texto)
+        texto = re.sub(r'_', '', texto)
+        texto = re.sub(r'`', '', texto)
+        texto = re.sub(r'\[.*?\]\(.*?\)', '', texto)
+        texto = re.sub(r'\n+', '. ', texto)
         texto = texto[:1000]
         tts = gTTS(text=texto, lang='es', slow=False)
         buf = io.BytesIO()
@@ -69,7 +78,6 @@ def texto_a_audio(API_KEY, texto):
         import streamlit as st
         st.error(f"Error de audio: {e}")
         return None
-
 def cargar_datos():
     if os.path.exists("datos.json"):
         try:
