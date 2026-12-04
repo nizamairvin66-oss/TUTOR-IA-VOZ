@@ -316,43 +316,47 @@ if st.session_state.get("contenido"):
         {"titulo": f"Paso 6 - Repaso y tu tarea de {tema}", "texto_voz": f"Para terminar, repasamos todo lo de {tema} y te dejo tu tarea. Tienes ejercicios de {tema} para practicar. El primero es facilito, el segundo es medio y el ultimo es un reto.", "pregunta": f"Estas listo para tu tarea de {cant} ejercicios de {tema}?", "alternativas": ["Si, estoy listo", "Necesito repasar"], "correcta": "Si, estoy listo"},
     ]
 
-# --- VOZ SIN SALTOS, SE PAUSA Y ESPERA ---
 if "paso_voz" not in st.session_state:
     st.session_state.paso_voz = 0
+if "paso_correcto" not in st.session_state:
+    st.session_state.paso_correcto = False
 
 if st.session_state.get("clase_iniciada"):
     if st.session_state.paso_voz < len(pasos_clase):
         paso_actual = pasos_clase[st.session_state.paso_voz]
-        st.markdown(f"### 🎧 {paso_actual['titulo']}")
+        st.markdown(f"### {paso_actual['titulo']}")
         st.write(paso_actual["texto_voz"])
-        st.info("Dale a Escuchar, mira la imagen con calma. Cuando estés listo, dale a Continuar. No te va a regresar a ningún lado.")
-    if st.button(f"▶️ Escuchar Paso {st.session_state.paso_voz+1}", key="btn_escuchar_paso"):
-           from gtts import gTTS
-           import io
-           tts = gTTS(text=paso_actual["texto_voz"], lang="es")
-           mp3 = io.BytesIO()
-           tts.write_to_fp(mp3)
-           mp3.seek(0)
-           st.audio(mp3, format="audio/mp3", autoplay=True)
-
-        if st.button("➡️ Continuar al siguiente paso", key="btn_continuar_paso"):
-            st.session_state.paso_voz += 1
-            st.rerun()
-    else:
-        st.success("¡Clase terminada! Ya eres un capo 🎉")
-        if st.button("🔁 Volver a empezar la clase"):
-            st.session_state.paso_voz = 0
-            st.rerun()
-
-    # --- PREGUNTAS DE CADA PASO ---
-    for idx, paso in enumerate(pasos_clase):
-        st.markdown(f"### {paso['titulo']}")
-        resp = st.radio(paso["pregunta"], paso["alternativas"], key=f"paso_{idx}")
-        if st.button(f"Revisar Paso {idx+1}", key=f"btn_paso_{idx}"):
-            if resp == paso["correcta"]:
-                st.success("¡Correcto! 🎉")
+        st.info("Dale a Escuchar y lee con calma. Cuando entiendas, responde la pregunta de abajo.")
+        if st.button("Escuchar Paso", key="btn_escuchar_paso"):
+            from gtts import gTTS
+            import io
+            tts = gTTS(text=paso_actual["texto_voz"], lang="es")
+            mp3 = io.BytesIO()
+            tts.write_to_fp(mp3)
+            mp3.seek(0)
+            st.audio(mp3, format="audio/mp3", autoplay=True)
+        st.markdown("Pregunta de este paso:")
+        resp = st.radio(paso_actual["pregunta"], paso_actual["alternativas"], key="resp_paso_actual")
+        if st.button("Revisar mi respuesta", key="btn_revisar_paso"):
+            if resp == paso_actual["correcta"]:
+                st.success("Correcto! Ahora si puedes continuar.")
+                st.session_state.paso_correcto = True
             else:
-                st.warning("Casi, vuelve a escuchar el paso y vuelve a intentar 💪")
+                st.warning("Casi, vuelve a escuchar el paso y vuelve a intentar.")
+                st.session_state.paso_correcto = False
+        if st.session_state.get("paso_correcto"):
+            if st.button("Continuar al siguiente paso", key="btn_continuar_paso"):
+                st.session_state.paso_voz += 1
+                st.session_state.paso_correcto = False
+                st.rerun()
+    else:
+        st.success("Clase terminada! Ya eres un capo")
+        if st.button("Volver a empezar la clase"):
+            st.session_state.paso_voz = 0
+            st.session_state.paso_correcto = False
+            st.rerun()
+
+    
 
     # ---------- 3. VIDEOS DE APOYO ----------
     st.markdown("---")
