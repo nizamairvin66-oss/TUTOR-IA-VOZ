@@ -230,4 +230,4 @@ nombre = st.text_input(
 if not nombre:
     nombre = "amigo"
 else:
-    st.success(f"Hola {nombre},
+    st.success("Hola " + nombre)
