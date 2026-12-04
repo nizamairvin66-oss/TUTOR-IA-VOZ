@@ -421,7 +421,7 @@ q1 = f"{curso} {tema} explicación fácil {nivel}"
 q2 = f"{curso} {tema} ejercicios resueltos paso a paso"
 q3 = f"{curso} {tema} ejemplos fáciles"
 
-    st.write(f"Videos para **{curso} - {tema} - {nivel}**")
+st.write(f"Videos para **{curso} - {tema} - {nivel}**")
 
         
 
