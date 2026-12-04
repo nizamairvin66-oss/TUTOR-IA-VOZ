@@ -327,6 +327,10 @@ if st.button("Iniciar Clase"):
     cont = generar_contenido(API_KEY, curso, nivel, tema, cant)
     st.session_state.contenido = cont
     st.success("Clase iniciada")
+    saludo = "Hola " + nombre + ", hoy vamos a aprender " + tema + ". Te explico: " + cont[:500]
+    au = texto_a_audio(API_KEY, saludo)
+    if au:
+        st.audio(au, autoplay=True)
 
 if st.session_state.clase_activa:
     st.subheader("Habla con tu tutor")
