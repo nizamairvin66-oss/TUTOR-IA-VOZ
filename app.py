@@ -316,76 +316,33 @@ if st.session_state.get("contenido"):
         {"titulo": f"Paso 6 - Repaso y tu tarea de {tema}", "texto_voz": f"Para terminar, repasamos todo lo de {tema} y te dejo tu tarea. Tienes ejercicios de {tema} para practicar. El primero es facilito, el segundo es medio y el ultimo es un reto.", "pregunta": f"Estas listo para tu tarea de {cant} ejercicios de {tema}?", "alternativas": ["Si, estoy listo", "Necesito repasar"], "correcta": "Si, estoy listo"},
     ]
 
-# --- VOZ EN TIEMPO REAL SINCRONIZADA - 6 PASOS, SIN CORTARSE ---
-    import streamlit.components.v1 as components
-    import json
-    import re
+# --- VOZ SIN SALTOS, SE PAUSA Y ESPERA ---
+if "paso_voz" not in st.session_state:
+    st.session_state.paso_voz = 0
 
-    def limpiar_voz(t):
-        t = re.sub(r'[*#_`\[\](){}<>|]', ' ', str(t))
-        t = t.replace('c^2', 'c al cuadrado').replace('a^2', 'a al cuadrado').replace('b^2', 'b al cuadrado')
-        return re.sub(r'\s+', ' ', t).strip()
+if st.session_state.get("clase_iniciada"):
+    if st.session_state.paso_voz < len(pasos_clase):
+        paso_actual = pasos_clase[st.session_state.paso_voz]
+        st.markdown(f"### 🎧 {paso_actual['titulo']}")
+        st.write(paso_actual["texto_voz"])
+        st.info("Dale a Escuchar, mira la imagen con calma. Cuando estés listo, dale a Continuar. No te va a regresar a ningún lado.")
+    if st.button(f"▶️ Escuchar Paso {st.session_state.paso_voz+1}", key="btn_escuchar_paso"):
+           from gtts import gTTS
+           import io
+    tts = gTTS(text=paso_actual["texto_voz"], lang="es")
+           mp3 = io.BytesIO()
+           tts.write_to_fp(mp3)
+           mp3.seek(0)
+    st.audio(mp3, format="audio/mp3", autoplay=True)
 
-    textos_voz = [limpiar_voz(p["texto_voz"]) for p in pasos_clase]
-    titulos = [p["titulo"] for p in pasos_clase]
-    pasos_js = json.dumps(textos_voz, ensure_ascii=False)
-    titulos_js = json.dumps(titulos, ensure_ascii=False)
-
-    cajas_html = ""
-    for i, p in enumerate(pasos_clase):
-        cajas_html += f'<div id="caja{i}" style="padding:14px;border-radius:12px;margin-top:8px;background:#2b2b2b;color:white;border:2px solid transparent;"><b>📘 {p["titulo"]}</b><br>{p["texto_voz"][:200]}...</div>'
-
-    html_code = """
-    <div style="font-family:sans-serif;">
-      <button id="btnPlayTodo" style="background:#25D366;color:white;border:none;padding:16px;border-radius:14px;font-size:17px;font-weight:bold;width:100%;cursor:pointer;">▶️ ESCUCHAR TODA LA CLASE EN VIVO - 6 PASOS</button>
-      <div style="display:flex;gap:8px;margin-top:10px;">
-        <button id="btnPausa" style="flex:1;padding:12px;border-radius:12px;background:white;cursor:pointer;">⏸️ Pausa / Seguir</button>
-        <button id="btnStop" style="flex:1;padding:12px;border-radius:12px;background:white;cursor:pointer;">⏹️ Detener</button>
-      </div>
-      <p id="estado" style="margin-top:12px;font-weight:bold;font-size:16px;color:white;">Listo 🎧 Dale a Play para empezar en el Paso 1</p>
-      __CAJAS__
-    </div>
-    <script>
-      const pasos = __PASOS__;
-      const titulos = __TITULOS__;
-      const cajas = [0,1,2,3,4,5].map(i => document.getElementById('caja'+i));
-      const estado = document.getElementById('estado');
-      let indice = 0;
-      let hablando = false;
-      function pintar(i){
-        cajas.forEach((c, idx) => {
-          if(idx===i){ c.style.background='#FFD93D'; c.style.color='black'; c.style.border='2px solid #FF9F1C'; c.scrollIntoView({behavior:'smooth', block:'center'}); }
-          else { c.style.background='#2b2b2b'; c.style.color='white'; c.style.border='2px solid transparent'; }
-        });
-      }
-      function elegirVoz(){
-        const v = speechSynthesis.getVoices();
-        return v.find(x=>x.lang && x.lang.toLowerCase().includes('es-pe')) || v.find(x=>x.lang && x.lang.toLowerCase().includes('es-mx')) || v.find(x=>x.lang && x.lang.toLowerCase().startsWith('es')) || null;
-      }
-      function hablar(i){
-        if(i>=pasos.length){ estado.innerText='✅ Clase terminada. ¡Buen trabajo!'; hablando=false; pintar(-1); return; }
-        indice=i; pintar(i);
-        estado.innerText='🔊 Hablando '+titulos[i]+'...';
-        const u = new SpeechSynthesisUtterance(pasos[i]);
-        u.lang='es-PE'; u.rate=0.95;
-        const voz=elegirVoz(); if(voz) u.voice=voz;
-        u.onend=function(){ if(hablando) hablar(i+1); };
-        u.onerror=function(){ if(hablando) hablar(i+1); };
-        speechSynthesis.cancel();
-        setTimeout(function(){ speechSynthesis.speak(u); }, 100);
-      }
-      document.getElementById('btnPlayTodo').onclick=function(){ hablando=true; speechSynthesis.cancel(); hablar(indice); };
-      document.getElementById('btnPausa').onclick=function(){
-        if(speechSynthesis.speaking){
-          if(speechSynthesis.paused){ speechSynthesis.resume(); estado.innerText='▶️ Siguiendo...'; }
-          else { speechSynthesis.pause(); estado.innerText='⏸️ Pausado'; }
-        }
-      };
-      document.getElementById('btnStop').onclick=function(){ hablando=false; speechSynthesis.cancel(); indice=0; pintar(-1); estado.innerText='⏹️ Detenido. Dale a Play para empezar de nuevo.'; };
-    </script>
-    """
-    html_code = html_code.replace("__PASOS__", pasos_js).replace("__TITULOS__", titulos_js).replace("__CAJAS__", cajas_html)
-    components.html(html_code, height=900)
+        if st.button("➡️ Continuar al siguiente paso", key="btn_continuar_paso"):
+            st.session_state.paso_voz += 1
+            st.rerun()
+    else:
+        st.success("¡Clase terminada! Ya eres un capo 🎉")
+        if st.button("🔁 Volver a empezar la clase"):
+            st.session_state.paso_voz = 0
+            st.rerun()
 
     # --- PREGUNTAS DE CADA PASO ---
     for idx, paso in enumerate(pasos_clase):
