@@ -2,3 +2,4 @@ streamlit
 requests
 gtts
 edge-tts
+groq
