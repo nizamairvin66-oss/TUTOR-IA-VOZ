@@ -10,7 +10,7 @@ st.markdown("""
 .stApp { background-color: #0e0e0e; }
 h1, h2, h3 { color: #FFFFFF !important; }
 p, li, label, span { color: #FFFFFF !important; font-size: 18px; }
-.stButton > button { background-color: #FFD700; color: black; font-weight: bold; border-radius: 12px; }
+.stButton > button, .stButton > button span, .stButton > button * { background-color: #FFD700; color: #000000 !important; font-weight: bold; border-radius: 12px; }
 .paso-actual { border: none; padding: 15px; border-radius: 12px; background-color: #1a1a1a; }
 </style>
 """, unsafe_allow_html=True)
