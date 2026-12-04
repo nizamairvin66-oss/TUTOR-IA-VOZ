@@ -447,15 +447,15 @@ if st.session_state.clase_activa:
         
 
 st.markdown("**1.Explicación del tema**")
-b1 = urllib.parse.quote_plus(q1)
+b1 = q1.replace(" ", "+")
 components.iframe(f"https://www.youtube.com/embed?listType=search&list={b1}", height=315)
 st.link_button(f"Ver mas videos: {q1}", f"https://www.youtube.com/results?search_query={b1}")
 st.markdown("**2.Ejercicios resueltos/Ejemplos**")
-b2 = urllib.parse.quote_plus(q2) 
+b2 = q2.replace(" ", "+") 
 components.iframe(f"https://www.youtube.com/embed?listType=search&list={b2}", height=315) 
 st.link_button(f"Ver mas videos;{q2}", f"https://www.youtube.com/results?search_query={b2}")
 st.markdown("**3.Mas ejemplos / Resumen**")
-b3 = urllib.parse.quote_plus(q3)
+b3 = q3.replace(" ", "+")
 components.iframe(f"https://www.youtube.com/embed?listType=search&list={b3}", height=315)
 st.link_button(f"Ver mas videos: {q3}", f"https://www.youtube.com/results?search_query={b3}")
 # --- TAREA PARA RESOLVER ---
