@@ -55,20 +55,20 @@ def voz_a_texto(API_KEY, archivo):
             return r.json().get("text", "")
     except:
         return ""
-
 def texto_a_audio(API_KEY, texto):
     try:
         url = "https://api.groq.com/openai/v1/audio/speech"
         head = {"Authorization": "Bearer " + API_KEY}
         head["Content-Type"] = "application/json"
-        data = {"model": "playai-tts"}
-        data["input"] = texto[:500]
-        data["voice"] = "Atlas-PlayAI"
-        data["response_format"] = "wav"
-        r = requests.post(url, headers=head, json=data, timeout=30)
+        texto = texto[:1000]
+        data = {"model": "canopylabs/orpheus-v1-english", "input": texto, "voice": "Tara", "response_format": "wav"}
+        r = requests.post(url, headers=head, json=data, timeout=60)
+        if r.status_code != 200:
+            return None
         return r.content
-    except:
+    except Exception as e:
         return None
+
 def cargar_datos():
     if os.path.exists("datos.json"):
         try:
