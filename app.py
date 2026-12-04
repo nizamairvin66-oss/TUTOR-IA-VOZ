@@ -13,8 +13,9 @@ import requests
 
 def generar_contenido(API_KEY, curso, nivel, tema, cant):
     try:
-        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json="model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": "Eres tutor de " + curso + " nivel " + nivel + ". Crea una clase de " + tema + " con " + str(cant) + " ejercicios con respuesta al final."}]}, timeout=30)
-        return r.json()["choices"][0]["message"]["content"]
+        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={"model": "llama-3.1-8b-instant", "messages": [{"role": "system", "content": "Eres un tutor experto en " + curso + " para nivel " + nivel + " que explica con ejemplos claros y simples."}, {"role": "user", "content": "Crea una clase completa de " + tema + " con " + str(cant) + " ejercicios. Incluye: 1. Explicación simple del tema. 2. Un ejemplo resuelto paso a paso. 3. " + str(cant) + " ejercicios para practicar (sin respuestas)."}]}, timeout=60)
+        d = r.json()
+        return d["choices"][0]["message"]["content"]
     except Exception as e:
         return "Error al generar clase: " + str(e)
 
