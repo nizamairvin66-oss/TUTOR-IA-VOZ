@@ -407,3 +407,67 @@ if st.session_state.clase_activa:
     if st.session_state.get("contenido"):
         st.subheader("Tu clase de hoy")
         st.write(st.session_state.contenido)
+# --- TAREA PARA RESOLVER ---
+if "clase" in st.session_state:
+    st.markdown("---")
+    st.subheader("📝 Tarea para resolver")
+
+    curso = st.session_state.get("curso", "Matemáticas")
+    tema = st.session_state.get("tema", "")
+    cantidad = st.session_state.get("cantidad_ejercicios", 5)
+
+    # 1. Subir imagen o PDF de tu tarea
+    st.markdown("**1. Sube tu tarea (foto o PDF)**")
+    archivo = st.file_uploader("Sube imagen o PDF", type=["png", "jpg", "jpeg", "pdf"], key="archivo_tarea")
+    if archivo is not None:
+        if archivo.type == "application/pdf":
+            st.success(f"PDF subido: {archivo.name}")
+            st.download_button("Ver / Descargar PDF", archivo.getvalue(), file_name=archivo.name)
+        else:
+            st.image(archivo, caption=f"Imagen subida: {archivo.name}", width=300)
+            st.success("Imagen subida correctamente ✅")
+
+    st.markdown("---")
+    st.markdown("**2. Responde cada ejercicio**")
+
+    # Interfaz que se adapta según el curso
+    if curso == "Matemáticas":
+        st.write("Marca la alternativa correcta o escribe el número.")
+    elif curso == "Comunicación":
+        st.write("Marca la alternativa y escribe tu respuesta con tus palabras.")
+    else:
+        st.write("Marca la alternativa y explica tu respuesta.")
+
+    for i in range(1, cantidad + 1):
+        st.markdown(f"### Ejercicio {i} - {tema}")
+        
+        # Alternativas A B C D
+        alternativa = st.radio(
+            f"Marca la alternativa correcta {i}",
+            ["A", "B", "C", "D"],
+            key=f"alt_{i}",
+            horizontal=True
+        )
+        
+        # Escribir alternativa A,B,C,D con su texto
+        col1, col2 = st.columns(2)
+        with col1:
+            st.text_input(f"Alternativa A {i}", key=f"a_{i}", placeholder="Escribe opción A")
+            st.text_input(f"Alternativa B {i}", key=f"b_{i}", placeholder="Escribe opción B")
+        with col2:
+            st.text_input(f"Alternativa C {i}", key=f"c_{i}", placeholder="Escribe opción C")
+            st.text_input(f"Alternativa D {i}", key=f"d_{i}", placeholder="Escribe opción D")
+
+        # Respuesta escrita
+        if curso == "Matemáticas":
+            st.number_input(f"Tu respuesta numérica {i}", key=f"tarea_{i}", step=0.1)
+        else:
+            st.text_area(f"Tu respuesta escrita {i}", key=f"tarea_{i}", height=80)
+
+        # Subir foto de tu resolución por ejercicio
+        st.file_uploader(f"Sube foto de tu procedimiento {i} (opcional)", type=["png", "jpg", "jpeg", "pdf"], key=f"foto_{i}")
+        st.markdown("---")
+
+    if st.button("Entregar tarea ✅", key="entregar_tarea"):
+        st.success("¡Tarea entregada! Tu tutor la va a revisar.")
+        st.balloons()
