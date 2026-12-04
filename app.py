@@ -354,18 +354,17 @@ if st.session_state.clase_activa and st.session_state.pasos:
         video_dentro_tutor(f"{curso} {tema} pitagoras", numero=0)
         st.markdown("**2. Ejercicios resueltos - Se reproduce aqui mismo**")
         video_dentro_tutor(f"{curso} {tema} pitagoras", numero=1)
-        # 8. TAREA
+               # 8. TAREA
         st.markdown("---")
         st.subheader("📝 Tarea para resolver")
-    archivo=st.file_uploader("Sube imagen o PDF", type=["png","jpg","jpeg","pdf"], key="archivo_tarea")
-    if archivo is not None:
-        if archivo.type=="application/pdf": 
-    st.success(f"PDF subido: {archivo.name}")
-        else: st.image(archivo, caption=archivo.name, width=300)
-    if st.button("Entregar tarea ✅"):
-    st.success("¡Tarea entregada! Tu tutor la va a revisar.");
-    st.balloons()
-    st.session_state.tareas_hechas+=1
-        pdf_bytes = crear_pdf(nombre, curso, programa, nivel, temes
-    st.session_state.get("contenido",""), cant)
-        st.download_button("⬇️ Descargar mi tarea en PDF", pdf_bytes, file_name=f"tarea_{tema}.pdf", mime="application/pdf")
+        archivo = st.file_uploader("Sube tu tarea en foto o PDF", type=["png","jpg","jpeg","pdf"], key="archivo_tarea")
+        if archivo is not None:
+            if archivo.type=="application/pdf":
+                st.success(f"PDF subido: {archivo.name}")
+            else: st.image(archivo, caption=archivo.name, width=300)
+        if st.button("Entregar tarea ✅"):
+            st.success("¡Tarea entregada! Tu tutor la va a revisar.")
+            st.balloons()
+            st.session_state.tareas_hechas+=1
+            pdf_bytes = crear_pdf(nombre, curso, programa, nivel, temas, st.session_state.get("contenido",""), cant)
+            st.download_button("⬇️ Descargar mi tarea en PDF", pdf_bytes, file_name=f"tarea_{tema}.pdf", mime="application/pdf")
