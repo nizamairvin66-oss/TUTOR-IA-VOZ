@@ -8,10 +8,10 @@ st.set_page_config(page_title="TUTOR IA - APRENDE JUGANDO", layout="centered")
 st.markdown("""
 <style>
 .stApp { background-color: #0e0e0e; }
-h1, h2, h3 { color: #FFD700 !important; }
-p, li, label, span { color: #FFE97A !important; font-size: 18px; }
+h1, h2, h3 { color: #FFFFFF !important; }
+p, li, label, span { color: #FFFFFF !important; font-size: 18px; }
 .stButton > button { background-color: #FFD700; color: black; font-weight: bold; border-radius: 12px; }
-.paso-actual { border: 2px solid #FFD700; padding: 15px; border-radius: 12px; background-color: #1a1a00; }
+.paso-actual { border: none; padding: 15px; border-radius: 12px; background-color: #1a1a1a; }
 </style>
 """, unsafe_allow_html=True)
 
