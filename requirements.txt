@@ -1,8 +1,9 @@
 streamlit
 edge-tts
 groq
+gtts
 fpdf
 PyPDF2
 requests
-matplotlib
 Pillow
+moviepy
