@@ -57,15 +57,14 @@ def voz_a_texto(API_KEY, archivo):
         return ""
 def texto_a_audio(API_KEY, texto):
     try:
-        url = "https://api.groq.com/openai/v1/audio/speech"
-        head = {"Authorization": "Bearer " + API_KEY}
-        head["Content-Type"] = "application/json"
-        texto = texto[:200]
-        data = {"model": "canopylabs/orpheus-v1-english", "input": texto, "voice": "autumn", "response_format": "wav"}
-        r = requests.post(url, headers=head, json=data, timeout=60)
-        if r.status_code != 200:
-            return None
-        return r.content
+        from gtts import gTTS
+        import io
+        texto = texto[:1000]
+        tts = gTTS(text=texto, lang='es', slow=False)
+        buf = io.BytesIO()
+        tts.write_to_fp(buf)
+        buf.seek(0)
+        return buf.read()
     except Exception as e:
         return None
 
