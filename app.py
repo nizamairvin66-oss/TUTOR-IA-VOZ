@@ -7,6 +7,36 @@ import edge_tts
 from groq import Groq
 from fpdf import FPDF
 import PyPDF2
+import json
+import os
+
+def cargar_datos():
+    if os.path.exists("datos.json"):
+        try:
+            with open("datos.json", "r") as f:
+                return json.load(f)
+        except:
+            return {}
+    return {}
+
+def guardar_datos():
+    datos = {
+        "nombre": st.session_state.get("nombre_guardado", ""),
+        "puntos": st.session_state.puntos,
+        "racha": st.session_state.racha,
+        "tareas": st.session_state.tareas_hechas,
+        "ultimo_curso": st.session_state.get("ultimo_curso", ""),
+        "ultimo_tema": st.session_state.get("ultimo_tema", ""),
+        "ultima_clase": st.session_state.get("contenido", "")
+    }
+    with open("datos.json", "w") as f:
+        json.dump(datos, f)
+
+datos_guardados = cargar_datos()
+if "puntos" not in st.session_state:
+    st.session_state.puntos = datos_guardados.get("puntos", 0)
+    st.session_state.racha = datos_guardados.get("racha", 0)
+    st.session_state.tareas_hechas = datos_guardados.get("tareas", 0)
 
 st.set_page_config(
     page_title="TUTOR IA",
@@ -223,10 +253,8 @@ if "puntos" not in st.session_state:
 
 st.title("🎮 TUTOR IA - APRENDE JUGANDO")
 
-nombre = st.text_input(
-    "Como te llamas?",
-    placeholder="Escribe tu nombre"
-)
+nombre = st.text_input("Como te llamas?", value=datos_guardados.get("nombre", ""), placeholder="Escribe tu nombre")
+
 if not nombre:
     nombre = "amigo"
 else:
@@ -241,6 +269,12 @@ c3.metric("Racha", st.session_state.racha)
 c4.metric("Tareas", st.session_state.tareas_hechas)
 if prox:
     st.progress(pts / prox[0])
+if nombre:
+    st.session_state.nombre_guardado = nombre
+    guardar_datos()
+if datos_guardados.get("ultima_clase"):
+    with st.expander("Ver tu clase anterior"):
+        st.write(datos_guardados.get("ultima_clase"))
     st.write("Te faltan puntos para el siguiente nivel")
 
 try:
