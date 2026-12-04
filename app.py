@@ -202,15 +202,18 @@ def dibujar_figura(tema, texto_paso, ruta):
     except Exception as e:
         print(e)
 
-def video_dentro_tutor(busqueda):
-    # Video que se reproduce DENTRO de Tutor IA, no te manda a YouTube
-    # Usa el reproductor embebido de YouTube, sin salir de la app
-    q = busqueda.replace(" ", "+")
+def video_dentro_tutor(busqueda, numero=0):
+    tema_low = busqueda.lower()
+    if "pitag" in tema_low or "triang" in tema_low:
+        vids = ["0y8p8Zv0s1g", "IvYKP8qFhI8", "CAkMUdeB06o"]
+    elif "fraccion" in tema_low:
+        vids = ["eK2s8fB3l6c", "9v9v8h3y3kQ"]
+    else:
+        vids = ["IvYKP8qFhI8", "0y8p8Zv0s1g"]
+    vid = vids[numero % len(vids)]
     html = f"""
     <div style="background:#000; border-radius:12px; overflow:hidden;">
-    <iframe width="100%" height="315" src="https://www.youtube-nocookie.com/embed?listType=search&list={q}" 
-    frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-    allowfullscreen style="border:none;"></iframe>
+    <iframe width="100%" height="315" src="https://www.youtube-nocookie.com/embed/{vid}?rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border:none;"></iframe>
     </div>
     <p style="color:#aaa; font-size:12px;">🎬 Video dentro de Tutor IA - No te saca de la app</p>
     """
@@ -348,11 +351,10 @@ if st.session_state.clase_activa and st.session_state.pasos:
 
     # 7. VIDEOS DENTRO DE TUTOR IA - NO TE SACAN A YOUTUBE
     st.markdown("---")
-    st.subheader("🎬 Videos dentro de Tutor IA - No te sacan de la app")
-    st.markdown("**1. Explicacion del tema - Se reproduce aqui mismo**")
-    video_dentro_tutor(f"{curso} {tema} explicacion facil {nivel}")
-    st.markdown("**2. Ejercicios resueltos - Se reproduce aqui mismo**")
-    video_dentro_tutor(f"{curso} {tema} ejercicios resueltos paso a paso")
+    video_dentro_tutor(f"{curso} {tema} pitagoras", numero=0)
+st.markdown("**2. Ejercicios resueltos - Se reproduce aqui mismo**")
+video_dentro_tutor(f"{curso} {tema} pitagoras", numero=1)
+    
 
     # 8. TAREA
     st.markdown("---")
