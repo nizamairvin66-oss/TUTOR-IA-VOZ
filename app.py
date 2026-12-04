@@ -112,20 +112,37 @@ async def _voz(texto):
         if chunk["type"] == "audio":
             mp3 += chunk["data"]
     return mp3
-
 def crear_mp3(texto, tema="este tema", cantidad_tarea=3, es_bienvenida=False):
+    import io
     try:
-        t = limpiar(texto)
-        if not es_bienvenida:
-            tarea_final = f" Y para terminar, te dejo tu tarea. Tienes {cantidad_tarea} ejercicios de {tema} para practicar. El primero es facilito, el segundo es medio, y el ultimo es un reto. Tu puedes."
-            t = t + " " + limpiar(tarea_final)
-        t = t[:3800]
-        if not t: return None
-        loop = asyncio.new_event_loop(); asyncio.set_event_loop(loop)
-        mp3 = loop.run_until_complete(_voz(t)); loop.close()
-        return mp3
-    except:
+        import asyncio
+        import edge_tts
+        async def _generar():
+            communicate = edge_tts.Communicate(texto, "es-PE-RaulNeural")
+            audio_bytes = b""
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    audio_bytes += chunk["data"]
+            return audio_bytes
+        try:
+            loop = asyncio.get_event_loop()
+        except RuntimeError:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+        datos = loop.run_until_complete(_generar())
+        if datos:
+            return datos
+    except Exception:
+        pass
+    try:
+        from gtts import gTTS
+        mp3 = io.BytesIO()
+        tts = gTTS(text=limpiar(texto), lang="es", slow=False)
+        tts.write_to_fp(mp3)
+        return mp3.getvalue()
+    except Exception:
         return None
+
 
 def crear_bienvenida_mp3(nombre="amigo"):
     texto = f"Hola {nombre}, soy tu Tutor. Que gusto escucharte. Dime, que curso y que tema quieres aprender hoy? Tengo todos los cursos: matematicas, comunicacion, arte, ingles, fisica, programacion y muchos mas. Y dime cuantos ejercicios quieres de tarea."
