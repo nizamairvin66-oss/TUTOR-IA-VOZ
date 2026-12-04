@@ -18,7 +18,7 @@ def generar_contenido(API_KEY, curso, nivel, tema, cant):
         head["Content-Type"] = "application/json"
         msg1 = "Eres un tutor experto en " + curso + " para nivel " + nivel
         msg2 = "Crea una clase de " + tema + " con " + str(cant) + " ejercicios. Explica simple, da un ejemplo resuelto y luego los ejercicios sin respuestas."
-        data = {"model": "llama-3.1-8b-instant"}
+        data = {"model": "openai/gpt-oss-20b"}
         data["messages"] = [{"role": "system", "content": msg1}, {"role": "user", "content": msg2}]
         r = requests.post(url, headers=head, json=data, timeout=60)
         d = r.json()
