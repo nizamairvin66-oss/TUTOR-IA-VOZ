@@ -1,3 +1,5 @@
+import streamlit.components.v1 as components
+import urllib.parse
 import streamlit as st
 import re
 import base64
@@ -442,8 +444,6 @@ if st.session_state.clase_activa:
 
     st.write(f"Videos para **{curso} - {tema} - {nivel}**")
 
-    import streamlit.components.v1 as components
-    import urllib.parse
         
 
 st.markdown("**1.Explicación del tema**")
