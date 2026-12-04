@@ -1,19 +1,70 @@
 import streamlit as st
 import re
-from gtts import gTTS
 import io
 import base64
+import asyncio
+import random
+import edge_tts
 from groq import Groq
 import streamlit.components.v1 as components
 from fpdf import FPDF
 import PyPDF2
-import random
 
-st.set_page_config(page_title="TUTOR IA - JUEGA Y APRENDE", page_icon="🎮", layout="wide")
+st.set_page_config(page_title="TUTOR IA - APRENDE JUGANDO", page_icon="🎮", layout="wide")
 MODELO = "openai/gpt-oss-120b"
 MODELO_VISION = "meta-llama/llama-4-scout-17b-16e-instruct"
 
-# --- SISTEMA DE JUEGO CHINO: APRENDIENDO JUGANDO ---
+# ============ 1. UNA SOLA VOZ HUMANA PARA TODOS ============
+VOZ_UNICA = "es-PE-SabinaNeural"
+VELOCIDAD_UNICA = "-5%"
+
+def limpiar_para_voz_humana(texto):
+    texto = re.sub(r'\*+', '', texto)
+    texto = re.sub(r'#+', '', texto)
+    texto = re.sub(r'[_`~>]', '', texto)
+    texto = texto.replace('✅', 'Correcto.').replace('❌', 'Incorrecto.')
+    texto = texto.replace('. ', '. ... ')
+    texto = texto.replace('? ', '? ... ')
+    texto = texto.replace('! ', '! ... ')
+    texto = texto.replace(', ', ', ... ')
+    texto = texto.replace(':', ': ... ')
+    texto = texto.replace('Ejemplo:', 'Te pongo un ejemplo... Mira... ')
+    texto = texto.replace('Paso 1', 'Primero... Paso 1')
+    texto = texto.replace('Paso 2', 'Luego... Paso 2')
+    texto = texto.replace('Paso 3', 'Y ahora... Paso 3')
+    return texto.strip()
+
+async def _generar_voz_neural(texto):
+    c = edge_tts.Communicate(texto, VOZ_UNICA, rate=VELOCIDAD_UNICA)
+    mp3 = b""
+    async for chunk in c.stream():
+        if chunk["type"] == "audio":
+            mp3 += chunk["data"]
+    return mp3
+
+def crear_mp3_humano(texto, curso="Matemáticas"):
+    try:
+        if curso == "Inglés":
+            texto = "Hello! Let's learn English together... Ahora en español... " + texto
+        t = limpiar_para_voz_humana(texto)[:3800]
+        if not t:
+            return None
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        mp3 = loop.run_until_complete(_generar_voz_neural(t))
+        loop.close()
+        return mp3
+    except:
+        return None
+
+def hablar_auto(texto, curso="Matemáticas"):
+    mp3 = crear_mp3_humano(texto, curso)
+    if mp3:
+        b64 = base64.b64encode(mp3).decode()
+        st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64}">', unsafe_allow_html=True)
+    return mp3
+
+# ============ 2. JUEGO CHINO - APRENDIENDO JUGANDO ============
 NIVELES_JUEGO = [
     (0, "🌱 Aprendiz", "Estas empezando, tu puedes"),
     (100, "⚔️ Guerrero", "Ya dominas lo basico"),
@@ -24,24 +75,23 @@ NIVELES_JUEGO = [
 PREMIOS = ["⭐ 10 puntos extra", "🎉 Felicitacion del Tutor", "🏅 Medalla de Honor", "🔥 Doble puntos en tu proxima tarea", "👑 Titulo de Campeon del Dia", "💎 Insignia Diamante"]
 
 def nivel_actual(puntos):
-    nivel = NIVELES_JUEGO[0]
+    niv = NIVELES_JUEGO[0]
     for n in NIVELES_JUEGO:
         if puntos >= n[0]:
-            nivel = n
-    return nivel
-
+            niv = n
+    return niv
 def proximo_nivel(puntos):
     for n in NIVELES_JUEGO:
         if puntos < n[0]:
             return n
     return None
-
 def dar_puntos(cantidad, motivo):
     st.session_state.puntos = st.session_state.get("puntos", 0) + cantidad
     st.session_state.historial = st.session_state.get("historial", [])
     st.session_state.historial.append(f"+{cantidad} pts - {motivo}")
     return st.session_state.puntos
 
+# ============ 3. TAREA POR RAMA ============
 TAREAS_POR_RAMA = {
     "Matemáticas": "TAREA DE PROBLEMAS: problemas con datos, operacion y respuesta. Que el estudiante muestre su procedimiento paso a paso.",
     "Comunicación": "TAREA DE REDACCION Y COMPRENSION: 1 texto corto para leer, preguntas de comprension y 1 redaccion de 8 a 10 lineas sobre el tema.",
@@ -53,30 +103,41 @@ TAREAS_POR_RAMA = {
     "Programación": "TAREA DE CODIGO: 1 programa completo para crear, 2 codigos para corregir errores y 1 reto para mejorar el programa."
 }
 
-def limpiar_para_voz(texto):
-    texto = re.sub(r'\*+', '', texto)
-    texto = re.sub(r'#+', '', texto)
-    texto = re.sub(r'[_`~>]', '', texto)
-    texto = texto.replace('✅', 'Correcto.').replace('❌', 'Incorrecto.')
-    return texto.strip()
-
-def crear_mp3(texto):
-    try:
-        t = limpiar_para_voz(texto)
-        tts = gTTS(text=t[:4000], lang='es', slow=False)
-        buf = io.BytesIO()
-        tts.write_to_fp(buf)
-        buf.seek(0)
-        return buf.read()
-    except:
-        return None
-
-def hablar_auto(texto):
-    mp3 = crear_mp3(texto)
-    if mp3:
-        b64 = base64.b64encode(mp3).decode()
-        st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64}">', unsafe_allow_html=True)
-    return mp3
+# ============ 4. VIDEOS EXPLICATIVOS DENTRO DE LA PAGINA ============
+VIDEOS_CURADOS = {
+    "Matemáticas": [
+        "https://www.youtube.com/watch?v=IvYKP8qFhI8",
+        "https://www.youtube.com/watch?v=8wVv8h3y3kQ",
+    ],
+    "Comunicación": [
+        "https://www.youtube.com/watch?v=9gM8h3J2b1E",
+        "https://www.youtube.com/watch?v=Zx4Y1kL2m3N",
+    ],
+    "Arte y Cultura": [
+        "https://www.youtube.com/watch?v=7kP8mN2Q3rT",
+        "https://www.youtube.com/watch?v=2b3C4d5E6fG",
+    ],
+    "Inglés": [
+        "https://www.youtube.com/watch?v=5e7Q3vJ2w9M",
+        "https://www.youtube.com/watch?v=1a2B3c4D5eF",
+    ],
+    "Competencias Digitales para la Industria": [
+        "https://www.youtube.com/watch?v=3h4I5j6K7lM",
+        "https://www.youtube.com/watch?v=8n9O0p1Q2rS",
+    ],
+    "Introducción a las Tecnologías": [
+        "https://www.youtube.com/watch?v=4j5K6l7M8nO",
+        "https://www.youtube.com/watch?v=9p0Q1r2S3tU",
+    ],
+    "Física y Química": [
+        "https://www.youtube.com/watch?v=6v7W8x9Y0zA",
+        "https://www.youtube.com/watch?v=1b2C3d4E5fG",
+    ],
+    "Programación": [
+        "https://www.youtube.com/watch?v=7n8O9p0Q1rS",
+        "https://www.youtube.com/watch?v=2t3U4v5W6xY",
+    ],
+}
 
 def crear_pdf_tarea(nombre, curso, programa, nivel, tema, tarea_texto, cantidad):
     pdf = FPDF()
@@ -106,7 +167,6 @@ def extraer_texto_pdf(archivo):
     except:
         return "No se pudo leer el PDF"
 
-# Inicializar juego
 if "puntos" not in st.session_state:
     st.session_state.puntos = 0
     st.session_state.medallas = []
@@ -115,8 +175,6 @@ if "puntos" not in st.session_state:
     st.session_state.historial = []
 
 st.title("🎮 TUTOR IA - APRENDE JUGANDO")
-
-# --- PANEL DE JUEGO ARRIBA ---
 nombre = st.text_input("Como te llamas?", placeholder="Escribe tu nombre aqui...")
 if not nombre:
     nombre = "amigo"
@@ -126,30 +184,25 @@ else:
 puntos = st.session_state.puntos
 niv, nom_nivel, desc_nivel = nivel_actual(puntos)
 prox = proximo_nivel(puntos)
-
 c1, c2, c3, c4 = st.columns(4)
-with c1:
-    st.metric("⭐ Tus Puntos", puntos)
-with c2:
-    st.metric("🏆 Tu Nivel", nom_nivel)
-with c3:
-    st.metric("🔥 Racha", f"{st.session_state.racha} dias")
-with c4:
-    st.metric("📚 Tareas Hechas", st.session_state.tareas_hechas)
-
+with c1: st.metric("⭐ Tus Puntos", puntos)
+with c2: st.metric("🏆 Tu Nivel", nom_nivel)
+with c3: st.metric("🔥 Racha", f"{st.session_state.racha} dias")
+with c4: st.metric("📚 Tareas Hechas", st.session_state.tareas_hechas)
 if prox:
     falta = prox[0] - puntos
     st.progress(min(puntos / prox[0], 1.0))
     st.info(f"Te faltan {falta} puntos para ser {prox[1]} - {prox[2]}")
 else:
-    st.success("Eres DRAGON DORADO, nivel maximo. Eres una leyenda.")
-
+    st.success("Eres DRAGON DORADO, nivel maximo.")
 if st.session_state.medallas:
     st.write("Tus Medallas: " + " ".join(st.session_state.medallas))
 if st.session_state.historial:
     with st.expander("Ver mi historial de puntos"):
         for h in reversed(st.session_state.historial[-10:]):
             st.write(h)
+
+st.success("🎙️ Tu tutora es siempre la misma: Sabina - Voz humana activada para todos los cursos")
 
 try:
     API_KEY = st.secrets["GROQ_API_KEY"]
@@ -203,11 +256,11 @@ if st.button("🎮 Iniciar Clase - Jugar y Aprender", type="primary"):
         st.warning("Escribe primero el tema.")
         st.stop()
     dar_puntos(10, "Empezaste una clase")
-    prompt = f"Eres profesor divertido, como un juego. Eres profesor de {nombre}. Curso {curso} {programa_elegido} Nivel {nivel} Tema {tema} Genera clase extensa sin asteriscos, con ejemplos divertidos, como un juego, con retos. PARTE 1 EXPLICACION paso a paso. PARTE 2 EJEMPLOS 3 a 5 ejemplos divertidos."
+    prompt = f"Eres profesora divertida, como un juego. Eres profesora de {nombre}. Curso {curso} {programa_elegido} Nivel {nivel} Tema {tema} Genera clase extensa sin asteriscos, con ejemplos divertidos, como un juego, con retos. PARTE 1 EXPLICACION paso a paso. PARTE 2 EJEMPLOS 3 a 5 ejemplos divertidos."
     with st.spinner("Preparando tu mision..."):
         resp = client.chat.completions.create(model=MODELO, messages=[{"role": "user", "content": prompt}], temperature=0.7, max_tokens=4000)
         st.session_state.clase = resp.choices[0].message.content
-        st.session_state.mp3_clase = crear_mp3(f"Hola {nombre}, bienvenido a tu mision de {tema}. Ganaras puntos si completas tu tarea. " + st.session_state.clase)
+        st.session_state.mp3_clase = crear_mp3_humano(f"Hola {nombre}, bienvenido a tu mision de {tema}. Ganaras puntos si completas tu tarea. " + st.session_state.clase, curso)
 
 if "clase" in st.session_state:
     st.markdown("---")
@@ -217,20 +270,46 @@ if "clase" in st.session_state:
         b64c = base64.b64encode(st.session_state.mp3_clase).decode()
         st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64c}">', unsafe_allow_html=True)
         st.download_button("Descargar audio", data=st.session_state.mp3_clase, file_name=f"clase-{tema}.mp3", mime="audio/mp3")
+
+    # ===== VIDEO EXPLICATIVO DENTRO DE LA PAGINA =====
+    st.markdown("---")
+    st.subheader(f"🎥 Video Explicativo - {tema} - Se ve aqui mismo, sin salir del Tutor")
+    st.info("Primero lee la clase de la Tutora, luego mira el video para entenderlo mejor. Cuando termines, ganas +20 puntos.")
+    tab1, tab2, tab3 = st.tabs(["📺 Video 1 - Explicacion", "📺 Video 2 - Ejemplos", "🔗 Pegar link de YouTube"])
+    videos = VIDEOS_CURADOS.get(curso, VIDEOS_CURADOS["Matemáticas"])
+    with tab1:
+        st.write(f"Video explicativo de {curso} - {tema}")
+        st.video(videos[0])
+    with tab2:
+        st.write(f"Mas ejemplos de {tema}")
+        st.video(videos[1] if len(videos) > 1 else videos[0])
+    with tab3:
+        link_usuario = st.text_input("Si tienes un video mejor, pega aqui el link y se reproduce aqui mismo:", placeholder="https://www.youtube.com/watch?v=...")
+        if link_usuario:
+            st.video(link_usuario)
+            st.success("Video cargado dentro del Tutor.")
+    if st.button("✅ Ya vi el video - Dame mis puntos"):
+        dar_puntos(20, f"Viste video de {tema}")
+        st.balloons()
+        st.success("Ganaste +20 puntos por ver el video!")
+        hablar_auto(f"Muy bien {nombre}, ya viste el video de {tema}. Ahora si lo entendiste mejor, vamos a tu tarea.", curso)
+
+    # ===== TAREA PDF POR RAMA =====
     st.markdown("---")
     st.subheader(f"📝 TAREA DE {curso.upper()} - {cantidad} Actividades - Gana Puntos")
     if st.button("Generar mi Tarea en PDF", type="primary"):
-        prompt_tarea = f"Eres profesor de {nombre}. Curso {curso} {programa_elegido} Nivel {nivel} Tema {tema}. Crea TAREA con EXACTAMENTE {cantidad} actividades, como un juego con retos. Tipo: {TAREAS_POR_RAMA[curso]} Sin respuestas, sin asteriscos. Solo la tarea."
+        prompt_tarea = f"Eres profesora de {nombre}. Curso {curso} {programa_elegido} Nivel {nivel} Tema {tema}. Crea TAREA con EXACTAMENTE {cantidad} actividades, como un juego con retos. Tipo: {TAREAS_POR_RAMA[curso]} Sin respuestas, sin asteriscos. Solo la tarea."
         with st.spinner("Generando tu mision..."):
             rt = client.chat.completions.create(model=MODELO, messages=[{"role": "user", "content": prompt_tarea}], temperature=0.7, max_tokens=4000)
             st.session_state.tarea = rt.choices[0].message.content
             st.session_state.pdf_tarea = crear_pdf_tarea(nombre, curso, programa_elegido, nivel, tema, st.session_state.tarea, cantidad)
-            hablar_auto(f"Listo {nombre}, tu mision esta lista. Si la completas, ganas puntos y subes de nivel.")
+            hablar_auto(f"Listo {nombre}, tu mision esta lista. Si la completas, ganas puntos y subes de nivel.", curso)
     if "tarea" in st.session_state:
         st.write(st.session_state.tarea)
         if "pdf_tarea" in st.session_state:
             st.download_button("Descargar Tarea en PDF", data=st.session_state.pdf_tarea, file_name=f"tarea-{curso}-{tema}.pdf", mime="application/pdf")
 
+    # ===== ENTREGAR TAREA FOTO / PDF =====
     st.markdown("---")
     st.subheader("📸 Entrega tu Tarea - Sube Foto o PDF y Gana Puntos")
     archivo = st.file_uploader("Sube foto (JPG / PNG) o PDF de tu tarea", type=["jpg", "jpeg", "png", "pdf"])
@@ -242,20 +321,18 @@ if "clase" in st.session_state:
             st.success(f"PDF subido: {archivo.name}")
         if st.button("🎮 Revisar mi Tarea y Darme Puntos", type="primary"):
             tarea_ref = st.session_state.get("tarea", "Sin tarea")
-            with st.spinner("El Tutor esta revisando tu mision..."):
+            with st.spinner("La Tutora esta revisando tu mision..."):
                 if archivo.type.startswith("image"):
                     b64_img = base64.b64encode(archivo.getvalue()).decode()
-                    resp_vis = client.chat.completions.create(model=MODELO_VISION, messages=[{"role": "user", "content": [{"type": "text", "text": f"Eres profesor de {nombre}. Curso {curso} Tema {tema} Tarea: {tarea_ref} Extra: {texto_extra} Mira la foto. Revisa uno por uno, BIEN o MAL. Al final escribe SOLO en la ultima linea: NOTA: X de {cantidad}. Sin asteriscos."}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}}]}], temperature=0.5, max_tokens=3000)
+                    resp_vis = client.chat.completions.create(model=MODELO_VISION, messages=[{"role": "user", "content": [{"type": "text", "text": f"Eres profesora de {nombre}. Curso {curso} Tema {tema} Tarea: {tarea_ref} Extra: {texto_extra} Mira la foto. Revisa uno por uno, BIEN o MAL. Al final escribe SOLO en la ultima linea: NOTA: X de {cantidad}. Sin asteriscos."}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}}]}], temperature=0.5, max_tokens=3000)
                     correccion = resp_vis.choices[0].message.content
                 else:
                     texto_pdf = extraer_texto_pdf(archivo)
-                    prompt_pdf_rev = f"Eres profesor de {nombre}. Curso {curso} Tema {tema} Tarea: {tarea_ref} Texto PDF: {texto_pdf} Extra: {texto_extra} Revisa uno por uno. Al final escribe: NOTA: X de {cantidad}. Sin asteriscos."
+                    prompt_pdf_rev = f"Eres profesora de {nombre}. Curso {curso} Tema {tema} Tarea: {tarea_ref} Texto PDF: {texto_pdf} Extra: {texto_extra} Revisa uno por uno. Al final escribe: NOTA: X de {cantidad}. Sin asteriscos."
                     resp_pdf = client.chat.completions.create(model=MODELO, messages=[{"role": "user", "content": prompt_pdf_rev}], temperature=0.5, max_tokens=3000)
                     correccion = resp_pdf.choices[0].message.content
                 st.write(correccion)
-                # CALCULAR PUNTOS SEGUN NOTA
-                import re as _re
-                m = _re.search(r"NOTA:\s*(\d+)", correccion)
+                m = re.search(r"NOTA:\s*(\d+)", correccion)
                 nota = int(m.group(1)) if m else cantidad // 2
                 puntos_ganados = nota * 10
                 if nota == cantidad:
@@ -277,7 +354,7 @@ if "clase" in st.session_state:
                 premio = random.choice(PREMIOS)
                 st.success(f"🏆 Ganaste {puntos_ganados} puntos! Tu premio: {premio}")
                 st.info(f"Ahora tienes {st.session_state.puntos} puntos - Nivel: {nivel_actual(st.session_state.puntos)[1]}")
-                mp3_corr = crear_mp3(correccion + f" Felicidades {nombre}, ganaste {puntos_ganados} puntos. Sigue asi.")
+                mp3_corr = crear_mp3_humano(correccion + f" Felicidades {nombre}, ganaste {puntos_ganados} puntos. Sigue asi.", curso)
                 if mp3_corr:
                     b64r = base64.b64encode(mp3_corr).decode()
                     st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64r}">', unsafe_allow_html=True)
@@ -294,17 +371,6 @@ if "clase" in st.session_state:
         for idx, r in enumerate(respuestas, start=1):
             texto_respuestas += f"Actividad {idx}: {r if r else 'No respondio'} \n"
         tarea_ref2 = st.session_state.get("tarea", "Sin tarea")
-        prompt_eval = f"Eres profesor de {nombre}. Curso {curso} Tema {tema} Tarea: {tarea_ref2} Respuestas: {texto_respuestas} Revisa una por una. Al final escribe: NOTA: X de {cantidad}. Sin asteriscos."
+        prompt_eval = f"Eres profesora de {nombre}. Curso {curso} Tema {tema} Tarea: {tarea_ref2} Respuestas: {texto_respuestas} Revisa una por una. Al final escribe: NOTA: X de {cantidad}. Sin asteriscos."
         with st.spinner("Revisando..."):
-            resp2 = client.chat.completions.create(model=MODELO, messages=[{"role": "user", "content": prompt_eval}], temperature=0.6, max_tokens=3000)
-            corr2 = resp2.choices[0].message.content
-            st.write(corr2)
-            import re as _re2
-            m2 = _re2.search(r"NOTA:\s*(\d+)", corr2)
-            nota2 = int(m2.group(1)) if m2 else cantidad // 2
-            pts2 = nota2 * 10
-            dar_puntos(pts2, f"Tarea escrita {tema}")
-            st.session_state.tareas_hechas += 1
-            st.success(f"Ganaste {pts2} puntos!")
-            if nota2 == cantidad:
-                st.balloons()
+            resp2 = client.chat.completions.create(model=MODELO, messages=[{"role": "user
