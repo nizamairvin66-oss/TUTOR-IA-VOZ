@@ -136,6 +136,8 @@ VOZ_UNICA = "es-PE-SabinaNeural"
 VELOCIDAD = "-5%"
 
 def limpiar(texto):
+    texto = texto.replace("---", " ")
+    texto = texto.replace("—", ", ")
     texto = re.sub(r'\*+', '', texto)
     texto = re.sub(r'#+', '', texto)
     texto = re.sub(r'[_`~>]', '', texto)
