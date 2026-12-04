@@ -7,6 +7,10 @@ from groq import Groq
 
 st.set_page_config(page_title="TUTOR IA - Irvin", page_icon="🎓", layout="wide")
 
+# ---------- MODELO NUEVO QUE SI FUNCIONA ----------
+MODELO = "openai/gpt-oss-120b"
+MODELO_VOZ = "whisper-large-v3-turbo"
+
 def limpiar_para_voz(texto):
     texto = re.sub(r'\*+', '', texto)
     texto = re.sub(r'#+', '', texto)
@@ -27,6 +31,20 @@ def hablar(texto, lang='es'):
         st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64}">', unsafe_allow_html=True)
     except Exception as e:
         st.warning(f"No se pudo reproducir voz: {e}")
+
+def escuchar_audio(audio_file, client):
+    try:
+        # Groq Whisper entiende lo que dices
+        trans = client.audio.transcriptions.create(
+            file=(audio_file.name, audio_file.getvalue()),
+            model=MODELO_VOZ,
+            language="es",
+            response_format="text"
+        )
+        return str(trans).lower()
+    except Exception as e:
+        st.warning(f"No te pude escuchar bien: {e}")
+        return ""
 
 st.title("🎓 TUTOR IA - Tu Profesor Personal")
 st.markdown("**Hola Irvin, elige tu curso, tu nivel y empezamos tu clase extensa.**")
@@ -81,6 +99,15 @@ else:
 
 tema = st.text_input("✏️ ¿Qué tema quieres aprender hoy?", value=tema_default)
 
+# ---------- INTERFAZ DESPERTAR CON PALABRA MAGICA ----------
+st.markdown("---")
+st.subheader("🎤 Despertar al Tutor con la Palabra Mágica")
+
+if "tutor_activo" not in st.session_state:
+    st.session_state.tutor_activo = False
+if "ultimo_audio" not in st.session_state:
+    st.session_state.ultimo_audio = ""
+
 c1, c2, c3 = st.columns(3)
 with c1:
     activar = st.button("🎤 Activar Tutor")
@@ -92,8 +119,6 @@ with c3:
 if probar_voz:
     hablar("Hola Irvin, te escucho. Soy tu tutor. Vamos a aprender juntos, despacito y paso a paso.")
 
-if "tutor_activo" not in st.session_state:
-    st.session_state.tutor_activo = False
 if activar:
     st.session_state.tutor_activo = True
     hablar("Hola Irvin, te escucho. Di Hola Tutor para empezar.")
@@ -101,10 +126,25 @@ if apagar:
     st.session_state.tutor_activo = False
 
 if st.session_state.tutor_activo:
-    st.markdown("Micrófono: 🟢 Encendido - Di **Hola Tutor**")
+    st.markdown("### 🟢 Micrófono Encendido - Di **Hola Tutor**")
+    st.info("Aprieta el micrófono de abajo, di HOLA TUTOR, y el Tutor va a despertar.")
+    audio = st.audio_input("🎙️ Aprieta aquí y di: Hola Tutor")
+    if audio is not None:
+        texto_escuchado = escuchar_audio(audio, client)
+        if texto_escuchado:
+            st.write(f"Te escuché decir: *{texto_escuchado}*")
+            if "hola tutor" in texto_escuchado or "hola" in texto_escuchado:
+                st.success("✨ ¡Hola Tutor detectado! ¡Ya desperté, Irvin!")
+                hablar("Hola Irvin, ya desperté. ¿Qué quieres aprender hoy? Elige tu curso y aprieta Iniciar Clase Extensa.")
+                # Si dijo un tema con la voz, lo guardamos
+                if "fracciones" in texto_escuchado:
+                    st.info("Te escuché decir Fracciones. Ya puedes apretar Iniciar Clase Extensa.")
+            else:
+                st.warning("Te escuché, pero no dijiste la palabra mágica. Di HOLA TUTOR.")
 else:
-    st.markdown("Micrófono: 🔴 Micrófono apagado")
+    st.markdown("### 🔴 Micrófono Apagado - Aprieta Activar Tutor")
 
+# ---------- GENERAR CLASE EXTENSA ----------
 if st.button("▶️ Iniciar Clase Extensa", type="primary"):
     if not tema:
         st.warning("Escribe primero el tema, Irvin.")
@@ -145,7 +185,7 @@ if st.button("▶️ Iniciar Clase Extensa", type="primary"):
 
     with st.spinner("Tu tutor está preparando tu clase extensa..."):
         resp = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=MODELO,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7,
             max_tokens=4000
@@ -196,7 +236,7 @@ if "clase" in st.session_state:
 
         with st.spinner("Tu tutor está revisando tus 10 ejercicios..."):
             resp2 = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model=MODELO,
                 messages=[{"role": "user", "content": prompt_eval}],
                 temperature=0.6,
                 max_tokens=4000
@@ -218,7 +258,7 @@ if "clase" in st.session_state:
             "Sin asteriscos. Solo espanol, salvo que sea Ingles que es bilingue."
         )
         resp3 = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=MODELO,
             messages=[{"role": "user", "content": prompt_otro}],
             temperature=0.7,
             max_tokens=2000
