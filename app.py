@@ -42,14 +42,25 @@ def responder_tutor(API_KEY, texto, contenido):
 def voz_a_texto(API_KEY, archivo):
     try:
         with open(archivo, "rb") as f:
-            r = requests.post("https://api.groq.com/openai/v1/audio/transcriptions", headers={"Authorization": "Bearer " + API_KEY}, files={"file": f}, data={"model": "whisper-large-v3"}, timeout=30)
-        return r.json().get("text", "")
+            url = "https://api.groq.com/openai/v1/audio/transcriptions"
+            head = {"Authorization": "Bearer " + API_KEY}
+            files = {"file": f}
+            data = {"model": "whisper-large-v3"}
+            r = requests.post(url, headers=head, files=files, data=data, timeout=30)
+            return r.json().get("text", "")
     except:
         return ""
 
 def texto_a_audio(API_KEY, texto):
     try:
-        r = requests.post("https://api.groq.com/openai/v1/audio/speech", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={""model": "playai-tts", "input": texto[:500], "voice": "Atlas-PlayAI", "response_format": "wav"}, timeout=30)
+        url = "https://api.groq.com/openai/v1/audio/speech"
+        head = {"Authorization": "Bearer " + API_KEY}
+        head["Content-Type"] = "application/json"
+        data = {"model": "playai-tts"}
+        data["input"] = texto[:500]
+        data["voice"] = "Atlas-PlayAI"
+        data["response_format"] = "wav"
+        r = requests.post(url, headers=head, json=data, timeout=30)
         return r.content
     except:
         return None
