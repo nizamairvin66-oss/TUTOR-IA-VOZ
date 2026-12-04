@@ -66,6 +66,8 @@ def texto_a_audio(API_KEY, texto):
         buf.seek(0)
         return buf.read()
     except Exception as e:
+        import streamlit as st
+        st.error(f"Error de audio: {e}")
         return None
 
 def cargar_datos():
