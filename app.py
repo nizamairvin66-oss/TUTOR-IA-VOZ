@@ -59,16 +59,30 @@ def texto_a_audio(API_KEY, texto):
     try:
         from gtts import gTTS
         import io
-        import re
-        # Limpia todo lo que no se debe leer
-        texto = re.sub(r'\*\*', '', texto)
-        texto = re.sub(r'\*', '', texto)
-        texto = re.sub(r'#', '', texto)
-        texto = re.sub(r'_', '', texto)
-        texto = re.sub(r'`', '', texto)
-        texto = re.sub(r'\[.*?\]\(.*?\)', '', texto)
-        texto = re.sub(r'\n+', '. ', texto)
-        texto = texto[:1000]
+        # 1. Quita código LaTeX que no se debe leer
+        texto = texto.replace("\\[", "").replace("\\]", "")
+        texto = texto.replace("\\(", "").replace("\\)", "")
+        texto = texto.replace("\\", "")
+        texto = texto.replace("[", "").replace("]", "")
+        texto = texto.replace("{", "").replace("}", "")
+        texto = texto.replace("_", "")
+        texto = texto.replace("**", "").replace("*", " por ")
+        texto = texto.replace("#", "").replace("`", "")
+
+        # 2. Traduce a como hablamos los humanos
+        texto = texto.replace("sqrt", " raíz cuadrada de ")
+        texto = texto.replace("rightarrow", " entonces ")
+        texto = texto.replace("Rightarrow", " entonces ")
+        texto = texto.replace("^2", " al cuadrado ")
+        texto = texto.replace("^3", " al cubo ")
+        texto = texto.replace("^", " elevado a ")
+        texto = texto.replace("/", " dividido entre ")
+        texto = texto.replace("+", " más ")
+        texto = texto.replace("=", " es igual a ")
+        texto = texto.replace("(", " ").replace(")", " ")
+        texto = texto.replace("\n", ". ")
+
+        texto = texto[:1200]
         tts = gTTS(text=texto, lang='es', slow=False)
         buf = io.BytesIO()
         tts.write_to_fp(buf)
