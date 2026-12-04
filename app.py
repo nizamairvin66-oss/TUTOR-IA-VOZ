@@ -105,76 +105,7 @@ def limpiar(texto):
     texto = re.sub(r'\s+', ' ', texto)
     return texto.strip()
 
-async def _voz(texto):
-    c = edge_tts.Communicate(texto, VOZ_UNICA, rate=VELOCIDAD)
-    mp3 = b""
-    async for chunk in c.stream():
-        if chunk["type"] == "audio":
-            mp3 += chunk["data"]
-    return mp3
-def crear_mp3(texto, tema="este tema", cantidad_tarea=3, es_bienvenida=False):
-    import io, re
-    texto = limpiar(texto) if texto else ""
-    if not texto:
-        return None
-    oraciones = re.split(r'(?<=[.!?])\s+', texto)
-    pedazos = []
-    actual = ""
-    for o in oraciones:
-        if len(actual) + len(o) < 800:
-            actual += " " + o
-        else:
-            if actual: pedazos.append(actual.strip())
-            actual = o
-    if actual: pedazos.append(actual.strip())
-    if not pedazos: pedazos = [texto[:800]]
-    audio_total = b""
-    for pedazo in pedazos:
-        datos = None
-        try:
-            import asyncio
-            import edge_tts
-            async def _generar(t):
-                communicate = edge_tts.Communicate(t, "es-PE-RaulNeural")
-                b = b""
-                async for chunk in communicate.stream():
-                    if chunk["type"] == "audio":
-                        b += chunk["data"]
-                return b
-            try:
-                loop = asyncio.get_event_loop()
-            except RuntimeError:
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-            datos = loop.run_until_complete(_generar(pedazo))
-        except Exception:
-            datos = None
-        if not datos:
-            try:
-                from gtts import gTTS
-                mp3 = io.BytesIO()
-                tts = gTTS(text=pedazo, lang="es", slow=False)
-                tts.write_to_fp(mp3)
-                datos = mp3.getvalue()
-            except Exception:
-                datos = None
-        if datos:
-            audio_total += datos
-    if audio_total:
-        return audio_total
-    return None
 
-
-def crear_bienvenida_mp3(nombre="amigo"):
-    texto = f"Hola {nombre}, soy tu Tutor. Que gusto escucharte. Dime, que curso y que tema quieres aprender hoy? Tengo todos los cursos: matematicas, comunicacion, arte, ingles, fisica, programacion y muchos mas. Y dime cuantos ejercicios quieres de tarea."
-    return crear_mp3(texto, es_bienvenida=True)
-
-def hablar(texto, tema="este tema", cantidad_tarea=3):
-    mp3 = crear_mp3(texto, tema=tema, cantidad_tarea=cantidad_tarea)
-    if mp3:
-        b64 = base64.b64encode(mp3).decode()
-        st.markdown(f'<audio autoplay controls src="data:audio/mp3;base64,{b64}">', unsafe_allow_html=True)
-    return mp3
 # ================= DIBUJAR FIGURA SEGUN CURSO Y TEMA =================
 def dibujar_figura(tema, curso="general", ruta_salida=""):
     from PIL import Image, ImageDraw, ImageFont
