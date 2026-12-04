@@ -5,12 +5,11 @@ import asyncio
 import random
 import edge_tts
 from groq import Groq
-import streamlit.components.v1 as components
 from fpdf import FPDF
 import PyPDF2
 
 st.set_page_config(
-    page_title="TUTOR IA - APRENDE JUGANDO",
+    page_title="TUTOR IA",
     page_icon="🎮",
     layout="wide"
 )
@@ -18,11 +17,11 @@ st.set_page_config(
 MODELO = "openai/gpt-oss-120b"
 MODELO_VISION = "meta-llama/llama-4-scout-17b-16e-instruct"
 
-# ===== 1. UNA SOLA VOZ HUMANA =====
+# ===== VOZ UNICA =====
 VOZ_UNICA = "es-PE-SabinaNeural"
-VELOCIDAD_UNICA = "-5%"
+VELOCIDAD = "-5%"
 
-def limpiar_para_voz_humana(texto):
+def limpiar(texto):
     texto = re.sub(r'\*+', '', texto)
     texto = re.sub(r'#+', '', texto)
     texto = re.sub(r'[_`~>]', '', texto)
@@ -32,18 +31,17 @@ def limpiar_para_voz_humana(texto):
     texto = texto.replace('? ', '? ... ')
     texto = texto.replace('! ', '! ... ')
     texto = texto.replace(', ', ', ... ')
-    texto = texto.replace(':', ': ... ')
     texto = texto.replace('Ejemplo:', 'Mira este ejemplo... ')
     texto = texto.replace('Paso 1', 'Primero... Paso 1')
     texto = texto.replace('Paso 2', 'Luego... Paso 2')
     texto = texto.replace('Paso 3', 'Y ahora... Paso 3')
     return texto.strip()
 
-async def _generar_voz_neural(texto):
+async def _voz(texto):
     c = edge_tts.Communicate(
         texto,
         VOZ_UNICA,
-        rate=VELOCIDAD_UNICA
+        rate=VELOCIDAD
     )
     mp3 = b""
     async for chunk in c.stream():
@@ -51,28 +49,29 @@ async def _generar_voz_neural(texto):
             mp3 += chunk["data"]
     return mp3
 
-def crear_mp3_humano(texto, curso="Matemáticas"):
+def crear_mp3(texto, curso="Matemáticas"):
     try:
         if curso == "Inglés":
             texto = (
-                "Hello! Let's learn English together... "
-                "Ahora en español... " + texto
+                "Hello! Let's learn together... "
+                "Ahora en español... "
+                + texto
             )
-        t = limpiar_para_voz_humana(texto)[:3800]
+        t = limpiar(texto)[:3800]
         if not t:
             return None
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         mp3 = loop.run_until_complete(
-            _generar_voz_neural(t)
+            _voz(t)
         )
         loop.close()
         return mp3
     except:
         return None
 
-def hablar_auto(texto, curso="Matemáticas"):
-    mp3 = crear_mp3_humano(texto, curso)
+def hablar(texto, curso="Matemáticas"):
+    mp3 = crear_mp3(texto, curso)
     if mp3:
         b64 = base64.b64encode(mp3).decode()
         st.markdown(
@@ -82,87 +81,60 @@ def hablar_auto(texto, curso="Matemáticas"):
         )
     return mp3
 
-# ===== 2. JUEGO - PUNTOS =====
-NIVELES_JUEGO = [
-    (0, "🌱 Aprendiz", "Estas empezando"),
-    (100, "⚔️ Guerrero", "Ya dominas lo basico"),
-    (250, "🔥 Maestro", "Eres muy bueno"),
-    (500, "👑 Leyenda", "Eres el mejor"),
-    (1000, "🐉 Dragon Dorado", "Eres un genio"),
+# ===== PUNTOS =====
+NIVELES = [
+    (0, "🌱 Aprendiz"),
+    (100, "⚔️ Guerrero"),
+    (250, "🔥 Maestro"),
+    (500, "👑 Leyenda"),
+    (1000, "🐉 Dragon Dorado"),
 ]
-
 PREMIOS = [
     "⭐ 10 puntos extra",
     "🎉 Felicitacion del Tutor",
     "🏅 Medalla de Honor",
     "🔥 Doble puntos",
     "👑 Campeon del Dia",
-    "💎 Insignia Diamante",
 ]
 
-def nivel_actual(puntos):
-    niv = NIVELES_JUEGO[0]
-    for n in NIVELES_JUEGO:
-        if puntos >= n[0]:
+def nivel_actual(pts):
+    niv = NIVELES[0]
+    for n in NIVELES:
+        if pts >= n[0]:
             niv = n
     return niv
 
-def proximo_nivel(puntos):
-    for n in NIVELES_JUEGO:
-        if puntos < n[0]:
+def prox_nivel(pts):
+    for n in NIVELES:
+        if pts < n[0]:
             return n
     return None
 
-def dar_puntos(cantidad, motivo):
+def dar_puntos(cant, motivo):
     st.session_state.puntos = (
-        st.session_state.get("puntos", 0) + cantidad
+        st.session_state.get("puntos", 0) + cant
     )
     st.session_state.historial = (
         st.session_state.get("historial", [])
     )
     st.session_state.historial.append(
-        f"+{cantidad} pts - {motivo}"
+        f"+{cant} pts - {motivo}"
     )
-    return st.session_state.puntos
 
-# ===== 3. TAREA POR RAMA =====
-TAREAS_POR_RAMA = {
-    "Matemáticas": (
-        "Problemas con datos, operacion y respuesta. "
-        "Mostrar procedimiento paso a paso."
-    ),
-    "Comunicación": (
-        "Texto corto, preguntas de comprension "
-        "y redaccion de 8 a 10 lineas."
-    ),
-    "Arte y Cultura": (
-        "Investigar un ejemplo, dibujarlo "
-        "y explicar con sus palabras."
-    ),
-    "Inglés": (
-        "Vocabulario, completar oraciones, "
-        "traducir 5 frases y escribir 5 propias."
-    ),
-    "Competencias Digitales para la Industria": (
-        "Caso real de empresa, identificar problema "
-        "y proponer solucion digital."
-    ),
-    "Introducción a las Tecnologías": (
-        "Que es, para que sirve, 3 ejemplos reales "
-        "y 1 dibujo o esquema."
-    ),
-    "Física y Química": (
-        "1 experimento casero, preguntas "
-        "y 3 problemas con formula."
-    ),
-    "Programación": (
-        "1 programa para crear, 2 codigos para corregir "
-        "y 1 reto para mejorar."
-    ),
+# ===== TAREAS =====
+TAREAS = {
+    "Matemáticas": "Problemas con procedimiento.",
+    "Comunicación": "Texto y redaccion.",
+    "Arte y Cultura": "Investigar y dibujar.",
+    "Inglés": "Vocabulario y oraciones.",
+    "Competencias Digitales para la Industria": "Caso de empresa.",
+    "Introducción a las Tecnologías": "Que es y ejemplos.",
+    "Física y Química": "Experimento y problemas.",
+    "Programación": "Codigo y retos.",
 }
 
-# ===== 4. VIDEOS DENTRO DE LA PAGINA =====
-VIDEOS_CURADOS = {
+# ===== VIDEOS DENTRO =====
+VIDEOS = {
     "Matemáticas": [
         "https://www.youtube.com/watch?v=IvYKP8qFhI8",
         "https://www.youtube.com/watch?v=8wVv8h3y3kQ",
@@ -197,10 +169,7 @@ VIDEOS_CURADOS = {
     ],
 }
 
-def crear_pdf_tarea(
-    nombre, curso, programa,
-    nivel, tema, tarea_texto, cantidad
-):
+def crear_pdf(nombre, curso, programa, nivel, tema, tarea, cant):
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
@@ -215,11 +184,11 @@ def crear_pdf_tarea(
         new_x="LMARGIN", new_y="NEXT"
     )
     pdf.cell(
-        0, 8, f"Curso: {curso} - {programa} - Nivel: {nivel}",
+        0, 8, f"Curso: {curso} - {programa}",
         new_x="LMARGIN", new_y="NEXT"
     )
     pdf.cell(
-        0, 8, f"Tema: {tema} - Cantidad: {cantidad}",
+        0, 8, f"Tema: {tema} - Cantidad: {cant}",
         new_x="LMARGIN", new_y="NEXT"
     )
     pdf.ln(4)
@@ -229,7 +198,36 @@ def crear_pdf_tarea(
         new_x="LMARGIN", new_y="NEXT"
     )
     pdf.set_font("Helvetica", "", 11)
-    limpio = tarea_texto.encode(
+    limpio = tarea.encode(
         "latin-1", "ignore"
     ).decode("latin-1")
-   
+    pdf.multi_cell(0, 7, limpio)
+    return bytes(pdf.output())
+
+def leer_pdf(archivo):
+    try:
+        r = PyPDF2.PdfReader(archivo)
+        t = ""
+        for p in r.pages:
+            t += (p.extract_text() or "") + "\n"
+        return t[:6000]
+    except:
+        return "No se pudo leer"
+
+if "puntos" not in st.session_state:
+    st.session_state.puntos = 0
+    st.session_state.medallas = []
+    st.session_state.racha = 0
+    st.session_state.tareas_hechas = 0
+    st.session_state.historial = []
+
+st.title("🎮 TUTOR IA - APRENDE JUGANDO")
+
+nombre = st.text_input(
+    "Como te llamas?",
+    placeholder="Escribe tu nombre"
+)
+if not nombre:
+    nombre = "amigo"
+else:
+    st.success(f"Hola {nombre},
