@@ -13,14 +13,14 @@ import requests
 
 def generar_contenido(API_KEY, curso, nivel, tema, cant):
     try:
-        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": "Eres tutor de " + curso + " nivel " + nivel + ". Crea una clase de " + tema + " con " + str(cant) + " ejercicios con respuesta al final."}]}, timeout=30)
+        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json="model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": "Eres tutor de " + curso + " nivel " + nivel + ". Crea una clase de " + tema + " con " + str(cant) + " ejercicios con respuesta al final."}]}, timeout=30)
         return r.json()["choices"][0]["message"]["content"]
     except Exception as e:
         return "Error al generar clase: " + str(e)
 
 def responder_tutor(API_KEY, texto, contenido):
     try:
-        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": "Eres tutor amable. Clase: " + contenido + ". Alumno dice: " + texto + ". Responde corto y claro."}]}, timeout=30)
+        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={"model": "llama-3.1-8b-instant", "messages": [{"role": "user", "content": "Eres tutor amable. Clase: " + contenido + ". Alumno dice: " + texto + ". Responde corto y claro."}]}, timeout=30)
         return r.json()["choices"][0]["message"]["content"]
     except Exception as e:
         return "No te escuche bien, repite por favor"
@@ -35,7 +35,7 @@ def voz_a_texto(API_KEY, archivo):
 
 def texto_a_audio(API_KEY, texto):
     try:
-        r = requests.post("https://api.groq.com/openai/v1/audio/speech", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={"model": "playai-tts", "input": texto[:500], "voice": "Atlas-PlayAI", "response_format": "wav"}, timeout=30)
+        r = requests.post("https://api.groq.com/openai/v1/audio/speech", headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"}, json={""model": "playai-tts", "input": texto[:500], "voice": "Atlas-PlayAI", "response_format": "wav"}, timeout=30)
         return r.content
     except:
         return None
