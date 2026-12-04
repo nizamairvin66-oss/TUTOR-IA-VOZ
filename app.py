@@ -417,30 +417,9 @@ if st.session_state.clase_activa:
     tema = st.session_state.get("tema", "")
     nivel = st.session_state.get("nivel", "Secundaria")
 
-    if curso == "Matemáticas":
-        q1 = f"{tema} explicación fácil matemáticas {nivel}"
-        q2 = f"{tema} ejercicios resueltos paso a paso"
-        q3 = f"{tema} ejemplos fáciles"
-    elif curso == "Comunicación":
-        q1 = f"{tema} comunicación explicación fácil {nivel}"
-        q2 = f"{tema} ejemplos comunicación"
-        q3 = f"{tema} resumen fácil"
-    elif curso in ["Ciencia", "Ciencias", "Ciencia y Tecnología"]:
-        q1 = f"{tema} ciencia experimento explicación {nivel}"
-        q2 = f"{tema} ejemplos ciencia fácil"
-        q3 = f"{tema} experimento casero"
-    elif curso == "Historia":
-        q1 = f"{tema} historia explicación fácil"
-        q2 = f"{tema} resumen historia"
-        q3 = f"{tema} documental corto"
-    elif curso == "Inglés":
-        q1 = f"{tema} inglés explicación fácil"
-        q2 = f"{tema} inglés ejemplos"
-        q3 = f"{tema} inglés pronunciación"
-    else:
-        q1 = f"{curso} {tema} explicación fácil {nivel}"
-        q2 = f"{curso} {tema} ejercicios resueltos"
-        q3 = f"{curso} {tema} ejemplos"
+q1 = f"{curso} {tema} explicación fácil {nivel}"
+q2 = f"{curso} {tema} ejercicios resueltos paso a paso"
+q3 = f"{curso} {tema} ejemplos fáciles"
 
     st.write(f"Videos para **{curso} - {tema} - {nivel}**")
 
