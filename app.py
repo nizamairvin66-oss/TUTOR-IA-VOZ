@@ -60,8 +60,8 @@ def texto_a_audio(API_KEY, texto):
         url = "https://api.groq.com/openai/v1/audio/speech"
         head = {"Authorization": "Bearer " + API_KEY}
         head["Content-Type"] = "application/json"
-        texto = texto[:1000]
-        data = {"model": "canopylabs/orpheus-v1-english", "input": texto, "voice": "Tara", "response_format": "wav"}
+        texto = texto[:200]
+        data = {"model": "canopylabs/orpheus-v1-english", "input": texto, "voice": "autumn", "response_format": "wav"}
         r = requests.post(url, headers=head, json=data, timeout=60)
         if r.status_code != 200:
             return None
