@@ -231,3 +231,27 @@ if not nombre:
     nombre = "amigo"
 else:
     st.success("Hola " + nombre)
+pts = st.session_state.puntos
+niv = nivel_actual(pts)
+prox = prox_nivel(pts)
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Puntos", pts)
+c2.metric("Nivel", niv[1])
+c3.metric("Racha", st.session_state.racha)
+c4.metric("Tareas", st.session_state.tareas_hechas)
+if prox:
+    st.progress(pts / prox[0])
+    st.write("Te faltan puntos para el siguiente nivel")
+
+try:
+    API_KEY = st.secrets["GROQ_API_KEY"]
+except:
+    API_KEY = ""
+if not API_KEY:
+    API_KEY = st.sidebar.text_input("Ingresa tu API KEY de Groq", type="password")
+
+curso = st.selectbox("Elige tu curso", list(TAREAS.keys()))
+programa = st.selectbox("Elige tu programa", ["SENATI", "SENA", "CETPRO", "Otro"])
+nivel = st.selectbox("Elige tu nivel", ["Basico", "Intermedio", "Avanzado"])
+tema = st.text_input("Que tema quieres aprender hoy?", "Fracciones")
+cant = st.slider("Cuantos ejercicios?", 3, 10, 5)
