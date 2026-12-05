@@ -53,51 +53,35 @@ def hablar(texto, key):
         st.session_state["ultimo_audio"] = key
         st.audio(mp3, format="audio/mp3", autoplay=True)
 
-# ===== NUEVO: DESPERTADOR TIPO HEY GOOGLE - ESCUCHA SIEMPRE =====
+# ===== DESPERTADOR CON CONFIRMACIÓN - NO SE CONFUNDE =====
 def despertador_hola_tutor():
     components.html("""
     <div style="background:#1c1c2e; border:2px solid #FFD700; border-radius:16px; padding:16px; text-align:center; font-family:sans-serif;">
-      <div id="estado" style="color:white; font-size:18px; font-weight:bold;">🎤 Escuchando... Di: Hola Tutor</div>
+      <div id="estado" style="color:white; font-size:18px; font-weight:bold;">😴 Tutor dormido - Di: Hola Tutor</div>
       <div id="escuchado" style="color:#FFD700; font-size:15px; margin-top:8px;"></div>
-      <button onclick="iniciar()" style="background:#FFD700; color:black; font-weight:900; border:none; border-radius:12px; padding:12px 20px; font-size:16px; margin-top:10px; cursor:pointer;">🎤 ACTIVAR HOLA TUTOR - Como Hey Google</button>
-      <p style="color:#AAAAAA; font-size:13px;">Deja la página abierta. No toques nada, solo di Hola Tutor.</p>
+      <button onclick="iniciar()" style="background:#FFD700; color:black; font-weight:900; border:none; border-radius:12px; padding:12px 20px; font-size:16px; margin-top:10px; cursor:pointer;">🎤 ACTIVAR HOLA TUTOR</button>
+      <p style="color:#AAAAAA; font-size:13px;">Si dices Hola Tutor por error, te pregunta ¿Me llamaste? Si no respondes, se vuelve a dormir.</p>
+      <button onclick="dormir()" style="background:#333; color:white; border:1px solid #666; border-radius:12px; padding:8px 16px; margin-top:5px; cursor:pointer;">😴 Dormir Tutor</button>
     </div>
     <script>
     let rec = null;
     let escuchando = false;
+    let esperandoConfirmacion = false;
+    let timerDormir = null;
+
     function hablarTexto(texto){
       let u = new SpeechSynthesisUtterance(texto);
       u.lang = 'es-PE'; u.rate = 0.95;
       speechSynthesis.speak(u);
     }
-    function iniciar(){
-      if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
-        document.getElementById('estado').innerText = '❌ Tu celular no soporta escucha continua, usa Chrome';
-        return;
-      }
-      let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      rec = new SR();
-      rec.lang = 'es-PE';
-      rec.continuous = true;
-      rec.interimResults = false;
-      rec.onresult = function(e){
-        let texto = e.results[e.results.length-1][0].transcript.toLowerCase();
-        document.getElementById('escuchado').innerText = 'Escuché: ' + texto;
-        if(texto.includes('hola tutor')){
-          document.getElementById('estado').innerText = '🤖 ¡Te escuché! Hola, soy tu Tutor. ¿Qué quieres aprender hoy?';
-          document.getElementById('estado').style.color = '#00E5FF';
-          hablarTexto('Hola, soy tu Tutor. Te escuché. ¿Qué tema quieres aprender hoy? Dime tu tema y te preparo tu clase.');
-        }
-      };
-      rec.onend = function(){ if(escuchando){ rec.start(); } };
-      rec.onerror = function(){ if(escuchando){ setTimeout(()=>{try{rec.start()}catch(e){}}, 1000); } };
-      escuchando = true;
-      rec.start();
-      document.getElementById('estado').innerText = '🟢 ESCUCHANDO... Di: Hola Tutor';
-      document.getElementById('estado').style.color = '#00FF88';
+    function dormir(){
+      esperandoConfirmacion = false;
+      clearTimeout(timerDormir);
+      document.getElementById('estado').innerText = '😴 Tutor dormido - Di: Hola Tutor';
+      document.getElementById('estado').style.color = 'white';
     }
-    </script>
-    """, height=180)
+    function iniciar(){
+      if(!('webkitSpeechRecognition' in window) &&
 def voz_a_texto(API_KEY, archivo_bytes):
     try:
         url="https://api.groq.com/openai/v1/audio/transcriptions"
@@ -176,8 +160,8 @@ try: API_KEY=st.secrets["GROQ_API_KEY"]
 except: API_KEY=""
 if not API_KEY: API_KEY=st.sidebar.text_input("API KEY Groq", type="password")
 
-st.markdown("### 🎤 Hola Tutor - Como Hey Google")
-st.caption("Dale 1 vez a ACTIVAR, deja la página abierta y solo di: Hola Tutor. No toques nada más.")
+st.markdown("### 🎤 Hola Tutor - Con confirmación, no se confunde")
+st.caption("Dale 1 vez a ACTIVAR. Si dices Hola Tutor por error, te pregunta ¿Me llamaste? y si no dices Sí, se duerme solo.")
 despertador_hola_tutor()
 if not st.session_state.clase_activa:
     st.markdown('<div class="titulo-neon">🎮 TUTOR IA <br><span>APRENDE JUGANDO</span></div>', unsafe_allow_html=True)
@@ -218,6 +202,7 @@ if not st.session_state.clase_activa:
                     st.session_state.tema=tema;
                     st.session_state.nivel=nivel;
                     st.session_state.nombre=nombre
+
                     st.session_state.ultimo_audio=""
                     st.rerun()
 else:
