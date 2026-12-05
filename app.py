@@ -6,7 +6,7 @@ import re
 import io
 from gtts import gTTS
 
-st.set_page_config(page_title="HOLA TUTOR", page_icon="🎓", layout="centered")
+st.set_page_config(page_title="🎓 TUTOR IA", page_icon="🎓", layout="centered")
 st.markdown("""<style>.stApp{background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);color:white} .stButton>button{background:#00c9ff;color:black;font-weight:bold;border-radius:15px;height:50px}</style>""", unsafe_allow_html=True)
 
 MODELO = "llama-3.3-70b-versatile"
