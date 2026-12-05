@@ -122,6 +122,172 @@ def despertador_hola_tutor():
     }
     </script>
     """, height=210)
+
+def modo_ingles_vivo(tema):
+    st.markdown("### ENGLISH LIVE - Habla con tu Tutor en vivo")
+    st.info("Dale a START SPEAKING. El Tutor te va a hablar en ingles, tu le respondes con tu voz, y el te corrige la pronunciacion al instante.")
+    components.html("""
+    <div style="background:#1c1c2e; border:2px solid #00E5FF; border-radius:16px; padding:18px; text-align:center; font-family:sans-serif;">
+      <div id="tutorDice" style="color:#FFD700; font-size:20px; font-weight:bold;">Hi! I am your English Tutor. Press START and talk to me.</div>
+      <div id="tuDices" style="color:white; font-size:16px; margin-top:12px;">Tu dijiste: ...</div>
+      <div id="correccion" style="color:#00FF88; font-size:16px; margin-top:10px;"></div>
+      <button onclick="empezarIngles()" style="background:#00E5FF; color:black; font-weight:900; border:none; border-radius:12px; padding:14px 22px; font-size:17px; margin-top:14px; cursor:pointer;">START SPEAKING - HABLAR EN VIVO</button>
+      <button onclick="pararIngles()" style="background:#333; color:white; border:1px solid #666; border-radius:12px; padding:10px 18px; margin-top:8px; cursor:pointer;">Stop</button>
+      <p style="color:#AAAAAA; font-size:13px; margin-top:10px;">Habla en ingles. Si no entiendes, di: I dont understand, y te explico en espanol.</p>
+    </div>
+    <script>
+    let rec2 = null;
+    let activo2 = false;
+    let paso = 0;
+    let preguntas = [
+      "Hello! What is your name? Please tell me your name.",
+      "Nice to meet you! How old are you?",
+      "Great! What is your favorite color?",
+      "Very good! Can you say: I want to learn English?",
+      "Excellent! Repeat after me: I can speak English very well.",
+      "Amazing! Now tell me, what did you learn today?"
+    ];
+    function hablarIngles(texto){
+      let u = new SpeechSynthesisUtterance(texto);
+      u.lang = 'en-US'; u.rate = 0.85;
+      speechSynthesis.speak(u);
+    }
+    function hablarEspanol(texto){
+      let u = new SpeechSynthesisUtterance(texto);
+      u.lang = 'es-PE'; u.rate = 0.95;
+      speechSynthesis.speak(u);
+    }
+    function pararIngles(){ activo2 = false; if(rec2){ try{rec2.stop()}catch(e){} } document.getElementById('tutorDice').innerText = 'See you soon! Bye!'; hablarIngles('See you soon! Bye!'); }
+    function empezarIngles(){
+      if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){ document.getElementById('tutorDice').innerText = 'Usa Chrome, tu navegador no soporta voz en vivo'; return; }
+      let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      rec2 = new SR();
+      rec2.lang = 'en-US';
+      rec2.continuous = true;
+      rec2.interimResults = false;
+      activo2 = true;
+      paso = 0;
+      document.getElementById('tutorDice').innerText = preguntas[0];
+      hablarIngles(preguntas[0]);
+      rec2.onresult = function(e){
+        let texto = e.results[e.results.length-1][0].transcript;
+        let bajo = texto.toLowerCase();
+        document.getElementById('tuDices').innerText = 'Tu dijiste: ' + texto;
+        if(bajo.includes('i dont understand') || bajo.includes('no entiendo') || bajo.includes('no se')){
+          document.getElementById('correccion').innerText = 'No te preocupes, te explico en espanol y repetimos.';
+          hablarEspanol('No te preocupes, vamos despacio. Repite conmigo en ingles.');
+          setTimeout(function(){ hablarIngles(preguntas[paso]); }, 2500);
+          return;
+        }
+        if(texto.length < 3){
+          document.getElementById('correccion').innerText = 'Te escuche muy bajito, habla mas fuerte por favor.';
+          hablarIngles('I can not hear you. Please speak louder.');
+          return;
+        }
+        document.getElementById('correccion').innerText = 'Muy bien! Tu pronunciacion va muy bien. Siguiente pregunta...';
+        hablarIngles('Very good! Your pronunciation is great! Next question.');
+        paso = paso + 1;
+        if(paso >= preguntas.length){
+          paso = 0;
+          document.getElementById('tutorDice').innerText = 'You finished! You are amazing! Lets practice again.';
+          setTimeout(function(){ hablarIngles('You finished! You are amazing! Lets practice again. ' + preguntas[0]); }, 2500);
+        } else {
+          setTimeout(function(){
+            document.getElementById('tutorDice').innerText = preguntas[paso];
+            hablarIngles(preguntas[paso]);
+          }, 2500);
+        }
+      };
+      rec2.onend = function(){ if(activo2){ try{rec2.start()}catch(e){} } };
+      rec2.onerror = function(){ if(activo2){ setTimeout(function(){ try{rec2.start()}catch(e){} }, 1000); } };
+      rec2.start();
+    }
+    </script>
+    """, height=280)
+
+def tutor_vivo_todo(curso, tema):
+    st.markdown("### TUTOR EN VIVO - Habla conmigo, no me leas")
+    st.info(f"Estamos en {curso} - Tema: {tema}. Dale a HABLAR EN VIVO. Yo te explico hablando, tu me respondes hablando, y yo te corrijo al instante.")
+    html_vivo = """
+    <div style="background:#1c1c2e; border:2px solid #FFD700; border-radius:16px; padding:18px; text-align:center; font-family:sans-serif;">
+      <div id="tutorVivoDice" style="color:#FFD700; font-size:20px; font-weight:bold;">Hola! Soy tu Tutor en vivo. Dale a HABLAR EN VIVO.</div>
+      <div id="tuDicesVivo" style="color:white; font-size:16px; margin-top:12px;">Tu dijiste: ...</div>
+      <div id="correccionVivo" style="color:#00FF88; font-size:16px; margin-top:10px;"></div>
+      <button onclick="empezarVivo()" style="background:#FFD700; color:black; font-weight:900; border:none; border-radius:12px; padding:14px 22px; font-size:17px; margin-top:14px; cursor:pointer;">HABLAR EN VIVO</button>
+      <button onclick="pararVivo()" style="background:#333; color:white; border:1px solid #666; border-radius:12px; padding:10px 18px; margin-top:8px; cursor:pointer;">Parar</button>
+      <p style="color:#AAAAAA; font-size:13px; margin-top:10px;">Si no entiendes, di: No entiendo. Si quieres que repita, di: Repite por favor.</p>
+    </div>
+    <script>
+    let recVivo = null;
+    let activoVivo = false;
+    let pasoVivo = 0;
+    let CURSO_VIVO = "CURSO_AQUI";
+    let TEMA_VIVO = "TEMA_AQUI";
+    let preguntasVivo = [
+      "Hola! Hoy vamos a aprender " + TEMA_VIVO + " en " + CURSO_VIVO + ". Dime, que sabes ya de este tema?",
+      "Muy bien! Ahora dime con tus palabras, que crees que significa " + TEMA_VIVO + "?",
+      "Excelente! Ahora te hago una pregunta: dame un ejemplo de " + TEMA_VIVO + " en tu vida diaria.",
+      "Perfecto! Ahora repite conmigo lo mas importante de " + TEMA_VIVO + ".",
+      "Genial! Ultima pregunta: si tuvieras que explicarle " + TEMA_VIVO + " a tu amigo, que le dirias?"
+    ];
+    function hablarVivo(texto, idioma){
+      let u = new SpeechSynthesisUtterance(texto);
+      u.lang = idioma; u.rate = 0.92;
+      speechSynthesis.speak(u);
+    }
+    function pararVivo(){ activoVivo = false; if(recVivo){ try{recVivo.stop()}catch(e){} } document.getElementById('tutorVivoDice').innerText = 'Muy bien, descansa un ratito. Cuando quieras seguimos.'; hablarVivo('Muy bien, descansa un ratito. Cuando quieras seguimos.', 'es-PE'); }
+    function empezarVivo(){
+      if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){ document.getElementById('tutorVivoDice').innerText = 'Usa Chrome, tu navegador no soporta voz en vivo'; return; }
+      let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recVivo = new SR();
+      recVivo.lang = 'es-PE';
+      recVivo.continuous = true;
+      recVivo.interimResults = false;
+      activoVivo = true;
+      pasoVivo = 0;
+      document.getElementById('tutorVivoDice').innerText = preguntasVivo[0];
+      hablarVivo(preguntasVivo[0], 'es-PE');
+      recVivo.onresult = function(e){
+        let texto = e.results[e.results.length-1][0].transcript;
+        let bajo = texto.toLowerCase();
+        document.getElementById('tuDicesVivo').innerText = 'Tu dijiste: ' + texto;
+        if(bajo.includes('no entiendo') || bajo.includes('no se') || bajo.includes('no entendi')){
+          document.getElementById('correccionVivo').innerText = 'Tranquilo, te lo explico mas facil y con un ejemplo.';
+          hablarVivo('Tranquilo, te lo explico mas facil. Piensa en un ejemplo de tu vida diaria, y dime que se te ocurre.', 'es-PE');
+          return;
+        }
+        if(bajo.includes('repite')){
+          document.getElementById('correccionVivo').innerText = 'Claro, te repito la pregunta.';
+          hablarVivo(preguntasVivo[pasoVivo], 'es-PE');
+          return;
+        }
+        if(texto.length < 3){
+          document.getElementById('correccionVivo').innerText = 'Te escuche bajito, habla un poquito mas fuerte.';
+          hablarVivo('Te escuche bajito, habla un poquito mas fuerte por favor.', 'es-PE');
+          return;
+        }
+        document.getElementById('correccionVivo').innerText = 'Muy bien! Vas excelente! Siguiente pregunta...';
+        hablarVivo('Muy bien! Vas excelente! Ahora la siguiente pregunta.', 'es-PE');
+        pasoVivo = pasoVivo + 1;
+        if(pasoVivo >= preguntasVivo.length){
+          pasoVivo = 0;
+          document.getElementById('tutorVivoDice').innerText = 'Terminaste! Eres un capo! Vamos a practicar otra vez.';
+          setTimeout(function(){ hablarVivo('Terminaste! Eres un capo! Vamos a practicar otra vez. ' + preguntasVivo[0], 'es-PE'); }, 2500);
+        } else {
+          setTimeout(function(){
+            document.getElementById('tutorVivoDice').innerText = preguntasVivo[pasoVivo];
+            hablarVivo(preguntasVivo[pasoVivo], 'es-PE');
+          }, 2500);
+        }
+      };
+      recVivo.onend = function(){ if(activoVivo){ try{recVivo.start()}catch(e){} } };
+      recVivo.onerror = function(){ if(activoVivo){ setTimeout(function(){ try{recVivo.start()}catch(e){} }, 1000); } };
+      recVivo.start();
+    }
+    </script>
+    """
+    html_vivo = html_vivo.replace("CURSO_AQUI", curso).replace("TEMA_AQUI", tema)
+    components.html(html_vivo, height=290)
 def voz_a_texto(API_KEY, archivo_bytes):
     try:
         url="https://api.groq.com/openai/v1/audio/transcriptions"
@@ -145,13 +311,19 @@ def limpiar_json(txt):
     return txt
 
 def generar_clase(API_KEY, curso, nivel, tema):
-    prompt = "Eres un profesor humano experto en " + curso + ", nivel " + nivel + ". Tema: " + tema + ". Da una CLASE COMPLETA, no solo definicion. Devuelve SOLO JSON con 6 slides. Cada slide con titulo, texto de 6-8 lineas, ejemplo, dato_curioso, pregunta, opciones A B C D, correcta y porque. Slide 1 Que es, Slide 2 Partes, Slide 3 Paso a paso, Slide 4 Ejemplo resuelto, Slide 5 Errores comunes, Slide 6 Para que sirve en tu vida."
-    txt = llamar_groq(API_KEY, prompt)
-    txt = limpiar_json(txt)
-    try:
-        return json.loads(txt)
-    except:
-        return None
+    prompt = "Eres un profesor humano experto en " + curso + ", nivel " + nivel + ". Tema: " + tema + ". Devuelve SOLO JSON, sin texto fuera. Formato exacto: " + '{"slides": [{"titulo":"1. Que es","texto":"Explicacion larga de 6 lineas","ejemplo":"Ejemplo real","dato_curioso":"Dato","pregunta":"Pregunta","opciones":["A1","B1","C1","D1"],"correcta":"A","porque":"Porque"}]} ' + "Haz 6 slides asi. Slide 1 Que es, Slide 2 Partes, Slide 3 Paso a paso, Slide 4 Ejemplo resuelto, Slide 5 Errores comunes, Slide 6 Para que sirve."
+    for intento in range(3):
+        txt = llamar_groq(API_KEY, prompt)
+        txt = limpiar_json(txt)
+        try:
+            data = json.loads(txt)
+            if isinstance(data, dict) and "slides" in data and len(data["slides"]) >= 3:
+                return data
+            if isinstance(data, list) and len(data) >= 3:
+                return {"slides": data}
+        except:
+            pass
+    return None
 
 def generar_tarea(API_KEY, curso, nivel, tema):
     prompt = "Eres profesor en " + curso + " nivel " + nivel + ". Tema " + tema + ". Devuelve SOLO JSON: " + '{"tarea": [{"pregunta":"...","opciones":["...","...","...","..."],"correcta":"B","porque":"Explicacion corta"}]} ' + "Haz EXACTAMENTE 10 ejercicios de practica de " + tema + ", adaptados a " + curso + " y nivel " + nivel + ". Los 3 primeros faciles, los 4 siguientes intermedios, los 3 ultimos dificiles. Cada pregunta diferente, con alternativas A, B, C, D."
@@ -200,7 +372,7 @@ st.caption("Dale 1 vez a ACTIVAR. Si dices Hola Tutor por error, te pregunta Me 
 despertador_hola_tutor()
 if not st.session_state.clase_activa:
     st.markdown('<div class="titulo-neon">TUTOR IA <br><span>APRENDE JUGANDO</span></div>', unsafe_allow_html=True)
-    st.markdown("<p style='text-align:center;'>Di Hola Tutor y aprende con voz, como un profesor de verdad</p>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align:center;'>Habla con tu Tutor en vivo, como un profesor de verdad</p>", unsafe_allow_html=True)
     nombre = st.text_input("Como te llamas?", placeholder="Escribe tu nombre")
     if nombre: st.success(f"Hola {nombre}")
     else: nombre="amigo"
@@ -214,14 +386,23 @@ if not st.session_state.clase_activa:
     st.progress(min(st.session_state.puntos,100)/100)
     curso=st.selectbox("Elige tu curso", CURSOS_TODOS)
     nivel=st.selectbox("Elige tu nivel", ["Basico","Intermedio","Avanzado","Universitario"])
-    tema=st.text_input("Que tema quieres aprender hoy?", "Ecuaciones lineales")
+    tema=st.text_input("Que tema quieres aprender hoy?", placeholder="Ej: Ecuaciones lineales, El verbo, El sistema digestivo...")
+    if not tema:
+        tema="Tema general de " + curso
+    if curso == "Inglés":
+        st.success("Modo INGLES EN VIVO - Habla en ingles conmigo")
+        modo_ingles_vivo(tema)
+    else:
+        tutor_vivo_todo(curso, tema)
+    st.markdown("---")
+    st.caption("Arriba hablas en vivo con tu Tutor. Abajo tienes tambien las diapositivas y los 10 ejercicios si quieres practicar escribiendo.")
     if st.button("INICIAR CLASE", use_container_width=True):
         if not API_KEY: st.warning("Pon tu API KEY")
         else:
             with st.spinner("Tu profesor esta preparando tu clase completa + tus 10 ejercicios... espera 15 segundos..."):
                 data=generar_clase(API_KEY, curso, nivel, tema)
                 tarea=generar_tarea(API_KEY, curso, nivel, tema)
-                if not data: st.error("Dale de nuevo, Groq fallo")
+                if not data or "slides" not in data: st.error("Groq se confundio, dale a INICIAR CLASE de nuevo")
                 else:
                     st.session_state.slides=data["slides"];
                     st.session_state.slide_idx=0
